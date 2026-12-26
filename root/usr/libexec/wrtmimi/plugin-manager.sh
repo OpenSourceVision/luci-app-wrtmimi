@@ -62,6 +62,12 @@ set_state() {
 	' "$TASK_STATE" "$1" "$2" "$3" "$4" 2>/dev/null || true
 }
 
+# apk-tools 3 packages start with the "ADBd" magic (APKv3 data section), not a
+# gzip tar stream, so a tar listing is the wrong validity check here.
+valid_apk() {
+	[ "$(head -c 4 "$1" 2>/dev/null)" = "ADBd" ]
+}
+
 # Installed package version: apk first, opkg fallback, source-build marker last.
 installed_version() {
 	local v
@@ -217,7 +223,7 @@ do_install() {
 		url="$(prefix_url "$one" "$main_url")"
 		dest="$PKG_DIR/main.apk"
 		if curl -fsSL --connect-timeout 10 --max-time 300 -o "$dest" "$url" 2>/dev/null \
-		   && tar -tzf "$dest" >/dev/null 2>&1; then
+		   && valid_apk "$dest"; then
 			log_task "downloaded ${main_url##*/} via ${one}"
 			main_url=""
 			break
@@ -232,7 +238,7 @@ do_install() {
 		for one in $srcs; do
 			url="$(prefix_url "$one" "$i18n_url")"
 			if curl -fsSL --connect-timeout 10 --max-time 300 -o "$PKG_DIR/i18n.apk" "$url" 2>/dev/null \
-			   && tar -tzf "$PKG_DIR/i18n.apk" >/dev/null 2>&1; then
+			   && valid_apk "$PKG_DIR/i18n.apk"; then
 				log_task "downloaded ${i18n_url##*/} via ${one}"
 				break
 			fi
