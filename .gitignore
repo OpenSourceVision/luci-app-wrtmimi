@@ -9,6 +9,3 @@ sdk/
 # local working files (screenshots drafts, memory, test harness)
 .workbuddy/
 .workbuddy-ai/
-
-# jsDelivr 安装源保留的 APK
-!dist/*.apk

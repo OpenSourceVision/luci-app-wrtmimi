@@ -2,21 +2,18 @@
 # =============================================================================
 #  luci-app-wrtmimi 一键安装脚本（OpenWrt 25+ / apk）
 #
-#  安装包只有几十 KB，直接从 GitHub raw 下载，不走 jsDelivr / CDN：
+#  安装包只有几十 KB，直接从 GitHub Releases 最新版下载，不走 jsDelivr / 其它 CDN：
 #    wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/install.sh | sh
-#
-#  脚本内 APK 地址固定在下方 BASE（GitHub raw main 分支），构建工作流会把
-#  APK 同步提交到 dist/ 目录。
 #
 #  参数：-n 演练、--no-i18n 跳过中文包、-h 帮助
 # =============================================================================
 
 set -u
 
-# GitHub raw 上的插件目录（构建后由工作流更新 dist/ 下的 APK）
-BASE="${WRTMIMI_BASE:-https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main}"
-MAIN_APK="dist/luci-app-wrtmimi.apk"
-I18N_APK="dist/luci-i18n-wrtmimi-zh-cn.apk"
+# GitHub Releases 最新版固定资产地址（工作流以固定文件名上传）
+BASE="${WRTMIMI_BASE:-https://github.com/OpenSourceVision/luci-app-wrtmimi/releases/latest/download}"
+MAIN_APK="luci-app-wrtmimi.apk"
+I18N_APK="luci-i18n-wrtmimi-zh-cn.apk"
 
 DRY=0
 NO_I18N=0
@@ -36,7 +33,7 @@ luci-app-wrtmimi 一键安装（OpenWrt 25+ / apk）
   --no-i18n          不安装中文语言包
   -h, --help         显示本帮助
 
-APK 直接从 GitHub raw 下载。
+APK 直接从 GitHub Releases 最新版下载。
 EOF
 }
 
@@ -63,23 +60,22 @@ download() {
 	fi
 }
 
-fetch_text() {
-	if command -v curl >/dev/null 2>&1; then
-		curl -fsSL --connect-timeout 10 --max-time 20 "$1" 2>/dev/null
-	else
-		wget -q -T 20 -O- "$1" 2>/dev/null
-	fi
-}
-
 # apk-tools 3 的包头是 "ADBd"（APKv3 数据段），不是 gzip tar。
 valid_apk() {
 	[ "$(head -c 4 "$1" 2>/dev/null)" = "ADBd" ]
 }
 
+get_version() {
+	command -v curl >/dev/null 2>&1 || return 0
+	_loc=$(curl -sSI --connect-timeout 8 --max-time 20 -o /dev/null \
+		-w '%{redirect_url}' "https://github.com/OpenSourceVision/luci-app-wrtmimi/releases/latest" 2>/dev/null) || return 0
+	[ -n "$_loc" ] || return 0
+	printf '%s\n' "${_loc##*/}"
+}
+
 install_one() {
-	rel="$1"
-	file=${rel##*/}
-	url="$BASE/$rel"
+	file="$1"
+	url="$BASE/$file"
 	if [ "$DRY" = 1 ]; then
 		printf '  下载 %s\n' "$url"
 		printf '  apk add --allow-untrusted /tmp/wrtmimi-install.<pid>/%s\n' "$file"
@@ -92,7 +88,7 @@ install_one() {
 	apk add --allow-untrusted "$tmp/$file" || die "安装失败：$file"
 }
 
-ver="$(fetch_text "$BASE/dist/version" | tr -d '\r\n')"
+ver="$(get_version)"
 [ -n "$ver" ] && printf '版本：%s\n' "$ver"
 install_one "$MAIN_APK"
 [ "$NO_I18N" = 1 ] || install_one "$I18N_APK"

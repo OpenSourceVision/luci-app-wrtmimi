@@ -276,6 +276,19 @@ jobs:
             exit 1
           fi
 
+          # 以固定文件名准备发布资产，install.sh 从
+          # releases/latest/download/<name> 直接下载，无需 dist/ 同步提交。
+          rm -rf release
+          mkdir -p release
+          cp "out/$MAIN_APK" release/luci-app-wrtmimi.apk
+          if [ -n "$ZH_APK" ]; then
+            cp "out/$ZH_APK" release/luci-i18n-wrtmimi-zh-cn.apk
+          fi
+          (
+            cd release
+            sha256sum -- *.apk > sha256sums.txt
+          )
+
           {
             echo '## 一键安装（OpenWrt 25+）'
             echo
@@ -288,18 +301,16 @@ jobs:
             echo '上传到路由器后执行：'
             echo
             echo '```sh'
-            if [ -n "$MAIN_APK" ]; then
-              echo "apk add --allow-untrusted /tmp/${MAIN_APK}"
-            fi
+            echo 'apk add --allow-untrusted /tmp/luci-app-wrtmimi.apk'
             if [ -n "$ZH_APK" ]; then
-              echo "apk add --allow-untrusted /tmp/${ZH_APK}"
+              echo 'apk add --allow-untrusted /tmp/luci-i18n-wrtmimi-zh-cn.apk'
             fi
             echo '```'
             echo
             echo "## 校验 SHA256"
             echo
             echo '```text'
-            cat out/sha256sums.txt
+            cat release/sha256sums.txt
             echo '```'
           } > release_body.md
 
@@ -320,57 +331,8 @@ jobs:
           tag_name: ${{ steps.pkg.outputs.tag }}
           name: "WrtMiMi ${{ steps.pkg.outputs.tag }}"
           body_path: release_body.md
-          files: out/*.apk
+          files: release/*
           generate_release_notes: true
           fail_on_unmatched_files: true
           draft: false
           prerelease: false
-
-      # install.sh downloads the tiny APKs from GitHub raw: keep the latest
-      # copies in dist/ on main.
-      - name: Sync APKs to dist/ for install.sh
-        if: ${{ inputs.create_release }}
-        shell: bash
-        env:
-          TAG: ${{ steps.pkg.outputs.tag }}
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          MAIN_APK="$(
-            find out -maxdepth 1 -type f \
-              -name 'luci-app-wrtmimi*.apk' \
-              -printf '%f\n' |
-              sort |
-              head -n 1
-          )"
-          ZH_APK="$(
-            find out -maxdepth 1 -type f \
-              -name 'luci-i18n-wrtmimi-zh-cn*.apk' \
-              -printf '%f\n' |
-              sort |
-              head -n 1
-          )"
-          if [ -z "$MAIN_APK" ]; then
-            echo "::error::No main APK found for dist/."
-            exit 1
-          fi
-
-          cp "out/$MAIN_APK" dist/luci-app-wrtmimi.apk
-          if [ -n "$ZH_APK" ]; then
-            cp "out/$ZH_APK" dist/luci-i18n-wrtmimi-zh-cn.apk
-          else
-            rm -f dist/luci-i18n-wrtmimi-zh-cn.apk
-          fi
-          printf '%s\n' "$TAG" > dist/version
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git commit -q -m "dist: update APK to ${TAG}"
-          git push origin HEAD:main || {
-            git pull --rebase origin main
-            git push origin HEAD:main
-          }

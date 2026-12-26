@@ -22,13 +22,17 @@
 wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/install.sh | sh
 ```
 
+```sh
+wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@main/install.sh | sh
+```
+
 ### 手动安装
 
 从 [Releases](https://github.com/OpenSourceVision/luci-app-wrtmimi/releases) 下载 APK 至 `/tmp`：
 
 ```sh
-apk add --allow-untrusted /tmp/luci-app-wrtmimi-*.apk
-apk add --allow-untrusted /tmp/luci-i18n-wrtmimi-zh-cn-*.apk
+apk add --allow-untrusted /tmp/luci-app-wrtmimi.apk
+apk add --allow-untrusted /tmp/luci-i18n-wrtmimi-zh-cn.apk
 ```
 
 ## 卸载
