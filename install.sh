@@ -109,9 +109,11 @@ speed_probe() {
 	fi
 }
 
-# Release metadata comes only from github.com (releases.atom + expanded_assets),
-# never api.github.com: its anonymous quota is 60 requests/hour per egress IP.
-meta="https://github.com/${REPO}/releases.atom"
+# Release metadata comes directly from the GitHub releases HTML page
+# (plus expanded_assets for the download links), never api.github.com:
+# its anonymous quota is 60 requests/hour per egress IP, and releases.atom
+# can lag behind the releases page by several minutes.
+meta="https://github.com/${REPO}/releases"
 [ -n "$TAG" ] && meta="https://github.com/${REPO}/releases/expanded_assets/${TAG}"
 
 tmp="/tmp/wrtmimi-install.$$"
@@ -164,14 +166,21 @@ done
 if [ -z "$TAG" ]; then
 	resolved_tag=$(
 		printf '%s\n' "$BEST_META" | awk '
-			/<entry>/ { in_entry = 1 }
-			in_entry && /<id>tag:github.com,2008:Repository\/[0-9]+\// {
-				line = $0
-				sub(/.*Repository\/[0-9]+\//, "", line)
-				sub(/<\/id>.*/, "", line)
-				if (line !~ /-(alpha|beta|rc|dev|test)/) { print line; exit }
+			{
+				rest = $0
+				while (match(rest, /\/releases\/tag\/[A-Za-z0-9._+-]+/)) {
+					t = substr(rest, RSTART, RLENGTH)
+					sub(/.*\/releases\/tag\//, "", t)
+					if (t !~ /-(alpha|beta|rc|dev|test)/) last = t
+					rest = substr(rest, RSTART + RLENGTH)
+				}
+				if (last != "" && index($0, "Label--success Label--large\">Latest") > 0) {
+					print last
+					found = 1
+					exit
+				}
 			}
-			/<\/entry>/ { in_entry = 0 }
+			END { if (!found && last != "") print last }
 		'
 	)
 	[ -n "$resolved_tag" ] || die "无法从 Release 列表解析版本号"

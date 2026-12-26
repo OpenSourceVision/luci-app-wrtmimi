@@ -7,13 +7,16 @@
 #
 # Results go to JSON state files the UI polls. TASK_LOCK carries the pid of the
 # running instance so the RPC layer can tell a busy worker from a dead one.
-# Release metadata comes exclusively from github.com (releases.atom +
-# expanded_assets), never api.github.com: the anonymous API quota is only 60
-# requests/hour per shared egress IP and is routinely exhausted.
+# Release metadata comes directly from the GitHub releases HTML page (with
+# expanded_assets for the download links), falling back to releases.atom.
+# api.github.com is never used: its anonymous API quota is only 60
+# requests/hour per shared egress IP and is routinely exhausted. The Atom feed
+# also lags behind the releases page by several minutes, so the page is primary.
 
 REPO="OpenSourceVision/luci-app-wrtmimi"
+RELEASES_URL="https://github.com/${REPO}/releases"
 ATOM_URL="https://github.com/${REPO}/releases.atom"
-PLUGIN_MANAGER_REV="3"
+PLUGIN_MANAGER_REV="4"
 TASK_STATE="/tmp/wrtmimi_plugin_task.json"
 CHECK_FILE="/tmp/wrtmimi_plugin_check.json"
 TASK_LOG="/tmp/log/wrtmimi-tasks.log"
@@ -76,6 +79,115 @@ installed_version() {
 	[ -n "$v" ] || v="$(awk '/^Package: luci-app-wrtmimi$/{p=1;next} p && /^Version:/{sub(/^Version:[ \t]*/,""); print; exit}' /usr/lib/opkg/status 2>/dev/null)"
 	[ -n "$v" ] || v="$(tr -d '[:space:]' < /usr/libexec/wrtmimi/version 2>/dev/null)"
 	printf '%s' "$v"
+}
+
+# Resolve the latest stable release (or an explicit tag) straight from the
+# releases HTML page. GitHub's Atom feed is cached and can lag behind the page
+# by several minutes (observed atom=261226.1328 vs page=261226.1342), so the
+# page is the primary source; Atom remains only as a network fallback.
+fetch_release_page() {
+	local tag="$1" page_tmp assets_tmp resolved_tag rec
+	page_tmp="/tmp/wrtmimi_rel.$$.$RANDOM.html"
+	assets_tmp="/tmp/wrtmimi_assets.$$.$RANDOM.html"
+
+	curl -fsSL --connect-timeout 6 --max-time 15 \
+		-H 'User-Agent: luci-app-wrtmimi' -H 'Cache-Control: no-cache' \
+		"${RELEASES_URL}?nocache=$RANDOM" -o "$page_tmp" 2>/dev/null || {
+		rm -f "$page_tmp"; return 1;
+	}
+
+	resolved_tag="$(ucode -e '
+		let fs = require("fs");
+		let html = fs.readfile(ARGV[0]) || "";
+		let target = ARGV[1];
+		let needle = "/releases/tag/";
+		let tags = [];
+		let off = 0;
+		while (true) {
+			let rest = substr(html, off);
+			let p = index(rest, needle);
+			if (p < 0) break;
+			let s = substr(rest, p + length(needle));
+			let m = match(s, /^([A-Za-z0-9._+-]+)/);
+			if (m) push(tags, { tag: m[1], pos: off + p });
+			off += p + length(needle);
+		}
+		if (target != "") {
+			for (let i = 0; i < length(tags); i++)
+				if (tags[i].tag == target) { print(target); exit(0); }
+			exit(0);
+		}
+		/* The release carrying the "Latest" badge is the newest stable build. */
+		let latest = index(html, "Label--success Label--large\">Latest");
+		if (latest >= 0) {
+			let best = "";
+			for (let i = 0; i < length(tags); i++) {
+				if (tags[i].pos <= latest) best = tags[i].tag;
+				else break;
+			}
+			if (best != "") { print(best); exit(0); }
+		}
+		for (let i = 0; i < length(tags); i++) {
+			if (match(tags[i].tag, /-(alpha|beta|rc|dev|test)/i) == null) {
+				print(tags[i].tag); exit(0);
+			}
+		}
+	' "$page_tmp" "$tag")"
+	[ -n "$resolved_tag" ] || { rm -f "$page_tmp"; return 1; }
+
+	# APK links live in the release's expanded_assets fragment; the releases
+	# page body also mentions the apk filenames and serves as a fallback.
+	curl -fsSL --connect-timeout 6 --max-time 12 -H "User-Agent: luci-app-wrtmimi" \
+		"https://github.com/${REPO}/releases/expanded_assets/${resolved_tag}" \
+		-o "$assets_tmp" 2>/dev/null || true
+
+	rec="$(ucode -e '
+		let fs = require("fs");
+		let assets = fs.readfile(ARGV[0]) || "";
+		let page = fs.readfile(ARGV[1]) || "";
+		let tag = ARGV[2];
+		let repo = ARGV[3];
+		let sources = (assets != "") ? [assets, page] : [page];
+		let main = null, i18n = null;
+		for (let s = 0; s < length(sources); s++) {
+			let html = sources[s];
+			let chunks = split(html, "/releases/download/");
+			for (let i = 1; i < length(chunks); i++) {
+				let raw = chunks[i];
+				let q = index(raw, "\"");
+				let seg = (q >= 0) ? substr(raw, 0, q) : raw;
+				let p = index(seg, "/");
+				if (p < 0) continue;
+				let name = substr(seg, p + 1);
+				if (match(name, /^luci-app-wrtmimi-[0-9][^\/]*\.apk$/)) {
+					let m = match(name, /^luci-app-wrtmimi-([0-9][^-]*)\.apk$/);
+					let ver = m ? m[1] : replace(tag, /^[vV]/, "");
+					main = { name: name, url: "https://github.com/" + repo + "/releases/download/" + tag + "/" + name, size: 0, version: ver };
+				} else if (match(name, /^luci-i18n-wrtmimi-zh-cn-[0-9][^\/]*\.apk$/)) {
+					i18n = { name: name, url: "https://github.com/" + repo + "/releases/download/" + tag + "/" + name, size: 0 };
+				}
+			}
+			if (main != null) break;
+		}
+		/* Release notes on the page embed the install command with apk names. */
+		if (main == null) {
+			let m = match(page, /luci-app-wrtmimi-([0-9][A-Za-z0-9._-]*)\.apk/);
+			if (m) {
+				let name = "luci-app-wrtmimi-" + m[1] + ".apk";
+				main = { name: name, url: "https://github.com/" + repo + "/releases/download/" + tag + "/" + name, size: 0, version: m[1] };
+			}
+		}
+		if (main == null) exit(0);
+		let im = match(page, /luci-i18n-wrtmimi-zh-cn-([0-9][A-Za-z0-9._-]*)\.apk/);
+		if (im && i18n == null) {
+			let iname = "luci-i18n-wrtmimi-zh-cn-" + im[1] + ".apk";
+			i18n = { name: iname, url: "https://github.com/" + repo + "/releases/download/" + tag + "/" + iname, size: 0 };
+		}
+		printf("%J", { tag: tag, version: main.version, main: main, i18n: i18n });
+	' "$assets_tmp" "$page_tmp" "$resolved_tag" "$REPO")"
+	rm -f "$page_tmp" "$assets_tmp"
+	[ -n "$rec" ] || return 1
+	printf '%s' "$rec"
 }
 
 # Resolve the latest stable release (or an explicit tag) from releases.atom
@@ -156,9 +268,14 @@ fetch_release_atom() {
 	printf '%s' "$rec"
 }
 
-# Returns "<source>\t<record>".
+# Returns "<source>\t<record>": releases page first (freshest), Atom fallback.
 find_release() {
 	local tag="$1" res
+	res="$(fetch_release_page "$tag")"
+	if [ -n "$res" ]; then
+		printf 'page\t%s\n' "$res"
+		return 0
+	fi
 	res="$(fetch_release_atom "$tag")"
 	if [ -n "$res" ]; then
 		printf 'atom\t%s\n' "$res"
@@ -316,7 +433,7 @@ case "$1" in
 	diag)
 		echo "rev: ${PLUGIN_MANAGER_REV}"
 		echo "installed: $(installed_version)"
-		echo "metadata: atom (no api.github.com)"
+		echo "metadata: releases page (fallback atom; no api.github.com)"
 		;;
 	*)
 		echo "Usage: $0 {check [tag]|install [tag]|diag}" >&2
