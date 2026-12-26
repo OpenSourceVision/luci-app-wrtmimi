@@ -9,7 +9,7 @@ var callGetTask = rpc.declare({ object: 'luci.wrtmimi', method: 'get_plugin_task
 var callInstall = rpc.declare({ object: 'luci.wrtmimi', method: 'install_plugin', params: ['tag'] });
 
 /* Keep this in sync with the CSS_VERSION used by the other views. */
-var CSS_VERSION = '25';
+var CSS_VERSION = '26';
 
 function loadStylesheet() {
 	if (document.getElementById('wrtmimi-theme-style')) return;
@@ -140,7 +140,6 @@ return view.extend({
 		var info = data || {};
 		var version = (info.version || '').trim();
 		var url = (info.project_url || '').trim() || 'https://github.com/OpenSourceVision/luci-app-wrtmimi';
-		var system = (info.system || '').trim();
 		this.installed = version;
 
 		var makeHead = function(title, extra) {
@@ -161,17 +160,6 @@ return view.extend({
 			'rel': 'noopener noreferrer'
 		}, url);
 
-		var rows = [
-			makeRow(_('Version'), E('span', { 'class': 'wrtmimi-about-version' }, version || _('unknown'))),
-			makeRow(_('Project Homepage'), link)
-		];
-		if (system) rows.push(makeRow(_('System'), system));
-
-		var aboutCard = E('div', { 'class': 'wrtmimi-card wrtmimi-about-card' }, [
-			makeHead(_('About WrtMiMi')),
-			E('div', { 'class': 'wrtmimi-kv-list' }, rows)
-		]);
-
 		this.localValEl = E('span', { 'class': 'wrtmimi-version' }, version || _('unknown'));
 		this.remoteValEl = E('span', { 'class': 'wrtmimi-version' }, '—');
 		this.remoteSubEl = E('div', { 'class': 'wrtmimi-kv-sub' }, _('Not checked yet'));
@@ -190,9 +178,10 @@ return view.extend({
 			'click': function() { self.handleInstall(); }
 		}, _('Update Now'));
 
-		var updateCard = E('div', { 'class': 'wrtmimi-card wrtmimi-about-update-card' }, [
-			makeHead(_('Plugin Update'), this.badgeEl),
+		var card = E('div', { 'class': 'wrtmimi-card wrtmimi-about-card' }, [
+			makeHead(_('About WrtMiMi'), this.badgeEl),
 			E('div', { 'class': 'wrtmimi-kv-list' }, [
+				makeRow(_('Project Homepage'), link),
 				makeRow(_('Local Version'), this.localValEl),
 				makeRow(_('Remote Version'), [this.remoteValEl, this.remoteSubEl])
 			]),
@@ -202,7 +191,7 @@ return view.extend({
 		]);
 
 		return E('div', { 'class': 'cbi-map wrtmimi-about-page', 'data-wrtmimi-scheme': themeScheme() }, [
-			E('div', { 'class': 'wrtmimi-about-stack' }, [ aboutCard, updateCard ])
+			E('div', { 'class': 'wrtmimi-about-stack' }, [ card ])
 		]);
 	},
 
