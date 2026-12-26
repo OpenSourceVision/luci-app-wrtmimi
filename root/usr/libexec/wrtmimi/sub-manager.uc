@@ -49,6 +49,65 @@ function dirnameOf(p) {
 	return substr(s, 0, i);
 }
 
+function indentOf(s) {
+	let n = 0;
+	while (n < length(s) && substr(s, n, 1) == ' ') n++;
+	return n;
+}
+
+/*
+ * mihomo cannot bind port 53 here: dnsmasq owns it on this router, and the
+ * plugin routes DNS through dnsmasq, which forwards to mihomo on a private
+ * port. Airport profiles very often ship `dns.listen: 0.0.0.0:53`; left as
+ * is, the core fails to open its DNS inbound (or, worse, dnsmasq gets
+ * pointed back at itself). The listen port is moved to 1053 in the active
+ * copy only - the stored profile keeps the text the user pasted.
+ */
+const DNS_LOCAL_PORT = 1053;
+
+function normalizeDnsListen(raw) {
+	let lines = split(raw, '\n');
+	let out = [];
+	let inDns = false, changed = false;
+
+	for (let line in lines) {
+		let cr = '';
+		let text = line;
+		if (length(text) > 0 && substr(text, length(text) - 1) == '\r') {
+			text = substr(text, 0, length(text) - 1);
+			cr = '\r';
+		}
+		let trimmed = trim(text);
+		let ind = indentOf(text);
+
+		if (ind == 0 && match(trimmed, /^dns:[ \t]*(#.*)?$/)) {
+			inDns = true;
+			push(out, line);
+			continue;
+		}
+		if (inDns) {
+			if (trimmed != '' && ind == 0) {
+				inDns = false;
+			} else {
+				let m = match(text, /^([ \t]+)listen:[ \t]*["']?([^"'# \t]+)["']?[ \t]*(#.*)?$/);
+				if (m) {
+					let pm = match(m[2], /^(.*:)?([0-9]+)$/);
+					if (pm && int(pm[2]) == 53) {
+						let host = pm[1] || '';
+						let tail = (m[3] != null && m[3] != '') ? (' ' + m[3]) : '';
+						push(out, m[1] + 'listen: ' + host + DNS_LOCAL_PORT + tail + cr);
+						changed = true;
+						continue;
+					}
+				}
+			}
+		}
+		push(out, line);
+	}
+
+	return { raw: join('\n', out), changed: changed };
+}
+
 /* `mihomo -t -f file` loads the whole configuration (rules, providers, DNS)
  * and exits; it is the only reliable syntax check for a YAML profile. */
 function checkWithCore(corePath, filePath) {
@@ -125,6 +184,12 @@ function prepareProfile(id) {
 	let raw = fs.readfile(srcPath);
 	if (raw === null) {
 		return { ok: false, error: 'Profile file not found: ' + srcPath };
+	}
+
+	let dnsFix = normalizeDnsListen(raw);
+	if (dnsFix.changed) {
+		raw = dnsFix.raw;
+		logTask(sprintf('dns.listen moved to port %d (dnsmasq owns port 53)', DNS_LOCAL_PORT));
 	}
 
 	let cfg;

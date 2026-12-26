@@ -80,10 +80,24 @@ backup_state() {
 
 apply() {
 	local port section
-	port="$(get_dns_port)"
+	port="${1:-$(get_dns_port)}"
 	if [ -z "$port" ]; then
 		log_msg "no direct dns inbound in $ACTIVE_CONF; leaving dnsmasq untouched"
 		return 0
+	fi
+	case "$port" in
+	''|*[!0-9]*)
+		log_msg "invalid dns port '$port'; leaving dnsmasq untouched"
+		return 1
+		;;
+	esac
+	# Port 53 belongs to dnsmasq itself: forwarding to it would make the
+	# resolver query itself and take DNS down. The active config is
+	# normalised to a private port before it gets here, so this is a last
+	# line of defence.
+	if [ "$port" -lt 1024 ]; then
+		log_msg "refusing to forward dnsmasq to privileged port $port"
+		return 1
 	fi
 	section="$(get_dnsmasq_section)"
 	if [ -z "$section" ]; then
@@ -144,11 +158,117 @@ EOF
 	log_msg "dnsmasq upstream restored (original servers: $count)"
 }
 
+PIDFILE="/tmp/wrtmimi_dns_watch.pid"
+
+service_running() {
+	ubus -S call service list '{"name":"wrtmimi"}' 2>/dev/null | grep -q '"running":true'
+}
+
+# True once the core's DNS inbound is actually listening. The socket table is
+# the ground truth: the port is opened only after the whole configuration
+# (including any geodata download) has loaded successfully.
+dns_port_open() {
+	local port="$1"
+	[ -n "$port" ] || return 1
+	netstat -lntu 2>/dev/null | grep -qE "[:.]${port}[[:space:]]"
+}
+
+stop_watch() {
+	local pid p cmd
+	if [ -f "$PIDFILE" ]; then
+		pid="$(cat "$PIDFILE" 2>/dev/null)"
+		if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+			kill "$pid" 2>/dev/null || true
+		fi
+		rm -f "$PIDFILE"
+	fi
+	# Also sweep a watcher left over from an interrupted run, where the pidfile
+	# was overwritten by a newer one or lost across a reboot of the script.
+	for p in /proc/[0-9]*; do
+		pid="${p#/proc/}"
+		[ "$pid" = "$$" ] && continue
+		cmd="$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null)"
+		case "$cmd" in
+		*"/usr/libexec/wrtmimi/dns-upstream.sh watch"*) kill "$pid" 2>/dev/null || true ;;
+		esac
+	done
+}
+
+# Deferred dnsmasq switch. mihomo resolves its geodata/provider hosts through
+# the router's resolver while it loads the configuration, before its own DNS
+# inbound exists. Pointing dnsmasq at that port up front deadlocks the
+# download, and when the core then exits the LAN is left without DNS at all.
+# So the switch waits for the port to open, and is undone if the core dies
+# afterwards (procd gives up respawning a config it cannot load).
+watch() {
+	local port section tries=0 miss=0 applied=0
+
+	port="$(get_dns_port)"
+	section="$(get_dnsmasq_section)"
+	if [ -z "$port" ] || [ -z "$section" ]; then
+		log_msg "watch: no dns inbound or no dnsmasq section; leaving dnsmasq untouched"
+		return 0
+	fi
+	echo $$ > "$PIDFILE"
+
+	# Phase 1: wait for the core's DNS inbound (up to two minutes).
+	while [ "$tries" -lt 120 ]; do
+		if service_running; then
+			miss=0
+			if dns_port_open "$port"; then
+				if apply "$port"; then
+					applied=1
+				else
+					rm -f "$PIDFILE"
+					return 0
+				fi
+				break
+			fi
+		else
+			miss=$((miss + 1))
+			# procd respawns a crashing core a few times; once it has been
+			# gone this long it is not coming back on its own.
+			if [ "$miss" -ge 10 ]; then
+				log_msg "core is not running; dnsmasq left unchanged"
+				rm -f "$PIDFILE"
+				return 0
+			fi
+		fi
+		sleep 1
+		tries=$((tries + 1))
+	done
+
+	if [ "$applied" != "1" ]; then
+		log_msg "core DNS did not come up in time; dnsmasq left unchanged"
+		rm -f "$PIDFILE"
+		return 0
+	fi
+
+	# Phase 2: never leave dnsmasq aimed at a port that stopped listening.
+	miss=0
+	while :; do
+		sleep 2
+		if service_running; then
+			miss=0
+			continue
+		fi
+		miss=$((miss + 1))
+		if [ "$miss" -ge 5 ]; then
+			log_msg "core stopped; restoring dnsmasq upstream"
+			restore >/dev/null 2>&1
+			break
+		fi
+	done
+	rm -f "$PIDFILE"
+}
+
 case "$1" in
 apply)  apply ;;
 restore) restore ;;
+watch) watch ;;
+stop-watch) stop_watch ;;
 *)
-	echo "Usage: $0 {apply|restore}" >&2
+	echo "Usage: $0 {apply|restore|watch|stop-watch}" >&2
 	exit 1
 	;;
 esac

@@ -18,6 +18,17 @@ log_msg() {
 	logger -t wrtmimi "$1"
 }
 
+# rc.common's procd_lock() takes flock on fd 1000 for the whole run of this
+# script. A background child inherits that descriptor and keeps the lock held
+# after start_service returns, so every later stop/start/reload (and the ubus
+# reload trigger) blocks on flock forever. Detach helpers with fd 1000 closed.
+start_detached() {
+	(
+		exec 1000>&- 2>/dev/null
+		exec "$@"
+	) >/dev/null 2>&1 &
+}
+
 # The core writes its own log file (the config is pointed at CORE_LOG on every
 # activation), because at "info" level procd would push one syslog line per DNS
 # exchange, tagged as an error, and flush the ring buffer within minutes.
@@ -31,6 +42,14 @@ rotate_core_log() {
 start_service() {
 	local active_profile fw4_auto_tun
 
+	# A crashed or interrupted run can leave dnsmasq pointed at mihomo's DNS
+	# port with nothing listening there, which takes DNS away from the whole
+	# router. Always begin from the original upstream.
+	if [ -x /usr/libexec/wrtmimi/dns-upstream.sh ]; then
+		/usr/libexec/wrtmimi/dns-upstream.sh stop-watch >/dev/null 2>&1
+		/usr/libexec/wrtmimi/dns-upstream.sh restore >/dev/null 2>&1
+	fi
+
 	if [ ! -x "$CORE_PATH" ]; then
 		log_msg "ERROR: mihomo binary not found at $CORE_PATH, install the core first"
 		return 1
@@ -41,7 +60,7 @@ start_service() {
 	# kernel changed under us (a firmware upgrade invalidates every kmod). It
 	# runs in the background so a slow feed never delays the service.
 	if [ "$(cat /etc/wrtmimi/.deps-ok 2>/dev/null)" != "$(uname -r)" ]; then
-		( /usr/libexec/wrtmimi/dep-check.sh ensure >/dev/null 2>&1 & )
+		start_detached /usr/libexec/wrtmimi/dep-check.sh ensure
 	fi
 
 	active_profile="$(uci -q get wrtmimi.main.active_profile)"
@@ -93,16 +112,22 @@ start_service() {
 	procd_set_param file "$ACTIVE_CONF"
 	procd_close_instance
 
-	# Point dnsmasq at our direct DNS inbound. The script backs up the original
-	# UCI state once and restores it on stop; doing it here (after the config is
-	# validated) means a failed start never leaves dnsmasq aimed at a dead port.
-	[ -x /usr/libexec/wrtmimi/dns-upstream.sh ] && \
-		/usr/libexec/wrtmimi/dns-upstream.sh apply >/dev/null 2>&1
+	# Hand dnsmasq over only once the core's DNS inbound actually listens.
+	# mihomo resolves geodata and provider hosts through the router's resolver
+	# while it loads the configuration, so pointing dnsmasq at a port that is
+	# not open yet deadlocks the startup (and leaves the LAN without DNS when
+	# the core exits). The watcher flips dnsmasq over when ready, and flips it
+	# back if the core dies later.
+	if [ -x /usr/libexec/wrtmimi/dns-upstream.sh ]; then
+		start_detached /usr/libexec/wrtmimi/dns-upstream.sh watch
+	fi
 
 	log_msg "Service started with $CORE_PATH"
 }
 
 stop_service() {
+	[ -x /usr/libexec/wrtmimi/dns-upstream.sh ] && \
+		/usr/libexec/wrtmimi/dns-upstream.sh stop-watch >/dev/null 2>&1
 	/usr/libexec/wrtmimi/fw4-tun.sh clean >/dev/null 2>&1
 	# Restore dnsmasq before the core goes away, otherwise the upstream keeps
 	# pointing at a closed port and the whole LAN loses DNS.
