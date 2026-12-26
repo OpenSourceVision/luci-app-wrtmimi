@@ -41,5 +41,13 @@
 			"type": "view",
 			"path": "wrtmimi/log"
 		}
+	},
+	"admin/services/wrtmimi/about": {
+		"title": "About",
+		"order": 5,
+		"action": {
+			"type": "view",
+			"path": "wrtmimi/about"
+		}
 	}
 }

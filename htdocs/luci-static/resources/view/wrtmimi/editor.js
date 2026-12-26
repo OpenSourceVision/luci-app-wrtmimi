@@ -7,7 +7,7 @@ var callReadEditFile = rpc.declare({ object: 'luci.wrtmimi', method: 'read_edit_
 var callWriteEditFile = rpc.declare({ object: 'luci.wrtmimi', method: 'write_edit_file', params: ['key', 'content'] });
 
 /* Keep in step with CSS_VERSION in overview.js, profiles.js and log.js. */
-var CSS_VERSION = '21';
+var CSS_VERSION = '24';
 
 function loadStylesheet() {
 	if (document.getElementById('wrtmimi-theme-style')) return;
@@ -60,6 +60,204 @@ function formatSize(bytes) {
 	return Math.round(size) + ' B';
 }
 
+/* The backend reports fixed English wording for the checks it runs before
+ * writing a file, and mihomo itself appends the detail after the colon. Map
+ * the known phrases so a save error reads in the page language instead of
+ * switching to English mid-sentence; unknown text (core messages) is shown
+ * as is. */
+function localizeError(msg) {
+	msg = String(msg || '');
+	if (msg === 'Invalid file key') return _('Invalid file key');
+	if (msg === 'File not found') return _('File not found');
+	if (msg === 'Invalid content') return _('Invalid content');
+	if (msg === 'YAML root must be a mapping') return _('YAML root must be a mapping');
+	if (msg === 'mihomo config test failed') return _('mihomo config test failed');
+	var m = /^Invalid YAML syntax: ([\s\S]*)$/.exec(msg);
+	if (m) return _('Invalid YAML syntax: %s').format(m[1]);
+	m = /^Saved, but active validation failed: ([\s\S]*)$/.exec(msg);
+	if (m) return _('Saved, but active validation failed: %s').format(m[1]);
+	return msg;
+}
+
+/* ---------- YAML syntax highlighting ---------- */
+
+function escapeHtml(s) {
+	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function span(cls, text) {
+	return '<span class="syn-' + cls + '">' + escapeHtml(text) + '</span>';
+}
+
+/* Highlight one line the cheap way: the first `:` outside quotes and outside a
+ * trailing comment separates a mapping key from its value. Plain strings stay
+ * the base colour, so `- item` bullets and block scalars just tint the dash. */
+function highlightValue(v) {
+	var out = '';
+	var i = 0, n = v.length;
+
+	while (i < n) {
+		var ch = v.charAt(i);
+
+		if (ch === '#' && (i === 0 || v.charAt(i - 1) === ' ' || v.charAt(i - 1) === '\t')) {
+			out += span('comment', v.slice(i));
+			break;
+		}
+
+		if (ch === ' ' || ch === '\t') {
+			out += ch;
+			i++;
+			continue;
+		}
+
+		if (ch === ':' || ch === ',' || ch === '[' || ch === ']' || ch === '{' || ch === '}') {
+			out += span('punct', ch);
+			i++;
+			continue;
+		}
+
+		if (ch === '&' || ch === '*') {
+			/* Anchor / alias token: &name, *name */
+			var m = /^[&*][A-Za-z0-9_.-]+/.exec(v.slice(i));
+			if (m) { out += span('anchor', m[0]); i += m[0].length; continue; }
+		}
+
+		if (ch === '!') {
+			var tag = /^![A-Za-z0-9_!\/.-]*/.exec(v.slice(i));
+			out += span('meta', tag[0]);
+			i += tag[0].length;
+			continue;
+		}
+
+		if (ch === '\'' || ch === '"') {
+			var j = i + 1;
+			while (j < n) {
+				if (ch === '"' && v.charAt(j) === '\\') { j += 2; continue; }
+				if (v.charAt(j) === ch) {
+					if (ch === '\'' && v.charAt(j + 1) === '\'') { j += 2; continue; }
+					j++;
+					break;
+				}
+				j++;
+			}
+			out += span('str', v.slice(i, Math.min(j, n)));
+			i = j;
+			continue;
+		}
+
+		/* Words and numbers: consume until a space or structural character.
+		 * `:` is a stop character too: a bare word starting with it (e.g. the
+		 * second colon of a URL) would otherwise consume nothing and stall. */
+		var k = i;
+		while (k < n && !/[\s\[\]{},:]/.test(v.charAt(k))) k++;
+		var word = v.slice(i, k);
+
+		if (/^[-+]?(\d[\d_]*)(\.\d+)?([eE][-+]?\d+)?$/.test(word) || /^0x[0-9a-fA-F]+$/.test(word)) {
+			out += span('num', word);
+		} else if (/^(true|false|yes|no|on|off|null|~)$/i.test(word)) {
+			out += span('bool', word);
+		} else if (word === '-' || word === '?') {
+			out += span('punct', word);
+		} else {
+			out += escapeHtml(word);
+		}
+		i = k;
+	}
+
+	return out;
+}
+
+function highlightLine(line) {
+	var m = /^([ \t]*)(.*)$/.exec(line);
+	var lead = m[1], body = m[2];
+
+	if (!body) return escapeHtml(lead);
+	if (/^#/.test(body)) return escapeHtml(lead) + span('comment', body);
+
+	/* Document markers --- and ... */
+	if (/^(---|\.\.\.)(\s|$)/.test(body)) {
+		var dm = /^(---|\.\.\.)(.*)$/.exec(body);
+		return escapeHtml(lead) + span('meta', dm[1]) + highlightValue(dm[2]);
+	}
+
+	/* Sequence entry: "- " or bare "-" */
+	var dash = /^(-)([ \t]+)(.*)$/.exec(body);
+	if (dash) {
+		var head = escapeHtml(lead) + span('punct', '-') + dash[2];
+		var rest = dash[3];
+		if (!rest) return head;
+		if (/^#/.test(rest)) return head + span('comment', rest);
+		/* "- key: value" keeps the mapping shape after the dash. */
+		return head + highlightMapping(rest);
+	}
+	if (body === '-') return escapeHtml(lead) + span('punct', '-');
+
+	return escapeHtml(lead) + highlightMapping(body);
+}
+
+/* A mapping line "key: value", quoted key or plain key; anything that is not
+ * a mapping (scalar, flow sequence, block scalar) falls back to value tint. */
+function highlightMapping(body) {
+	var key = '', i = 0, n = body.length;
+
+	if (body.charAt(0) === '\'' || body.charAt(0) === '"') {
+		var q = body.charAt(0);
+		var j = 1;
+		while (j < n) {
+			if (q === '"' && body.charAt(j) === '\\') { j += 2; continue; }
+			if (body.charAt(j) === q) {
+				if (q === '\'' && body.charAt(j + 1) === '\'') { j += 2; continue; }
+				break;
+			}
+			j++;
+		}
+		key = body.slice(0, Math.min(j + 1, n));
+		i = j + 1;
+		if (body.charAt(i) !== ':') return highlightValue(body);
+	} else {
+		/* Plain key stops at the first ": " or trailing ":" or " #". */
+		var colon = -1;
+		for (var c = 0; c < n; c++) {
+			var ch = body.charAt(c);
+			if (ch === ':' && (c + 1 === n || body.charAt(c + 1) === ' ' || body.charAt(c + 1) === '\t')) { colon = c; break; }
+			if ((ch === ' ' || ch === '\t') && body.charAt(c + 1) === '#') break;
+		}
+		if (colon <= 0) return highlightValue(body);
+		key = body.slice(0, colon);
+		i = colon;
+		/* A key must not start with a flow bracket: that is a sequence. */
+		if (/^[\[{]/.test(key)) return highlightValue(body);
+	}
+
+	var out = span('key', key) + span('punct', ':');
+	var sep = '';
+	var restStart = i + 1;
+	while (restStart < n && (body.charAt(restStart) === ' ' || body.charAt(restStart) === '\t')) {
+		sep += body.charAt(restStart);
+		restStart++;
+	}
+	out += sep;
+	if (restStart >= n) return out;
+	out += highlightValue(body.slice(restStart));
+	return out;
+}
+
+function highlightYaml(text) {
+	/* Split on \r\n, \n and keep line boundaries stable; trailing newline
+	 * gets one extra blank line so the highlight layer is the same height
+	 * as the textarea. */
+	var src = String(text || '');
+	var lines = src.split(/\r?\n/);
+	var html = [];
+
+	for (var i = 0; i < lines.length; i++)
+		html.push(highlightLine(lines[i]));
+
+	/* Block scalars (| and >) only need their header line tinted; the body is
+	 * left as plain text, which is what YAML itself does too. */
+	return html.join('\n');
+}
+
 return view.extend({
 	files: [],
 	currentKey: '',
@@ -69,11 +267,24 @@ return view.extend({
 	metaTextEl: null,
 	dirtyEl: null,
 	textareaEl: null,
+	highlightEl: null,
 	selectEl: null,
 	saveBtn: null,
 	reloadBtn: null,
 
 	load: function() { return callListEditFiles(); },
+
+	updateHighlight: function() {
+		if (!this.highlightEl || !this.textareaEl) return;
+		this.highlightEl.innerHTML = highlightYaml(this.textareaEl.value) + '\n';
+		this.syncScroll();
+	},
+
+	syncScroll: function() {
+		if (!this.highlightEl || !this.textareaEl) return;
+		this.highlightEl.scrollTop = this.textareaEl.scrollTop;
+		this.highlightEl.scrollLeft = this.textareaEl.scrollLeft;
+	},
 
 	findEntry: function(key) {
 		for (var i = 0; i < this.files.length; i++)
@@ -129,6 +340,7 @@ return view.extend({
 			this.textareaEl.disabled = true;
 			this.reloadBtn.disabled = true;
 			this.metaTextEl.textContent = '';
+			this.updateHighlight();
 			this.updateDirty();
 			return Promise.resolve();
 		}
@@ -140,13 +352,17 @@ return view.extend({
 			if (!res || !res.ok) {
 				self.original = '';
 				self.textareaEl.value = '';
+				self.updateHighlight();
 				self.updateDirty();
-				self.setStatus(_('Failed to load: %s').format((res && res.error) || _('unknown')), true);
+				self.setStatus(_('Failed to load: %s').format(localizeError((res && res.error) || _('unknown'))), true);
 				return;
 			}
 			self.original = res.content || '';
 			self.textareaEl.disabled = false;
 			self.textareaEl.value = self.original;
+			self.highlightEl.scrollTop = 0;
+			self.highlightEl.scrollLeft = 0;
+			self.updateHighlight();
 			self.reloadBtn.disabled = false;
 			self.updateMeta(res.size);
 			self.updateDirty();
@@ -185,10 +401,11 @@ return view.extend({
 		return callWriteEditFile(this.currentKey, content).then(function(res) {
 			if (!res || !res.ok) {
 				self.updateDirty();
-				self.setStatus(_('Save failed: %s').format((res && res.error) || _('unknown')), true);
+				self.setStatus(_('Save failed: %s').format(localizeError((res && res.error) || _('unknown'))), true);
 				return;
 			}
 			self.original = content;
+			self.updateHighlight();
 			self.updateDirty();
 			self.setStatus(res.reloaded ? _('Saved, service reloaded.') : _('Saved.'), false);
 			self.updateMeta(res.size);
@@ -219,6 +436,7 @@ return view.extend({
 			var end = el.selectionEnd || 0;
 			el.value = el.value.substring(0, start) + '  ' + el.value.substring(end);
 			el.selectionStart = el.selectionEnd = start + 2;
+			this.updateHighlight();
 			this.updateDirty();
 		}
 	},
@@ -295,8 +513,14 @@ return view.extend({
 			'rows': '28',
 			'disabled': '',
 			'placeholder': _('No editable files yet. Add a profile on the Subscriptions page first.'),
-			'input': function() { self.updateDirty(); },
+			'input': function() { self.updateHighlight(); self.updateDirty(); },
+			'scroll': function() { self.syncScroll(); },
 			'keydown': function(ev) { self.handleTextareaKeydown(ev); }
+		});
+
+		this.highlightEl = E('pre', {
+			'class': 'wrtmimi-editor-highlight',
+			'aria-hidden': 'true'
 		});
 
 		var page = E('div', { 'class': 'cbi-map wrtmimi-editor-page', 'data-wrtmimi-scheme': themeScheme() }, [
@@ -310,7 +534,7 @@ return view.extend({
 			this.statusEl,
 			E('div', { 'class': 'cbi-section wrtmimi-editor-shell' }, [
 				E('div', { 'class': 'wrtmimi-editor-meta' }, [ this.metaTextEl, this.dirtyEl ]),
-				this.textareaEl
+				E('div', { 'class': 'wrtmimi-editor-box' }, [ this.highlightEl, this.textareaEl ])
 			])
 		]);
 

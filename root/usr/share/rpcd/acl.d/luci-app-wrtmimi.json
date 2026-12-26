@@ -12,7 +12,10 @@
 					"get_profile_content",
 					"list_edit_files",
 					"read_edit_file",
-					"get_logs"
+					"get_logs",
+					"get_about",
+					"get_plugin_check",
+					"get_plugin_task"
 				],
 				"service": [ "list" ]
 			},
@@ -32,7 +35,9 @@
 					"activate_profile",
 					"update_subscription",
 					"save_sub_settings",
-					"clear_logs"
+					"clear_logs",
+					"check_plugin_update",
+					"install_plugin"
 				]
 			},
 			"uci": [ "wrtmimi" ]

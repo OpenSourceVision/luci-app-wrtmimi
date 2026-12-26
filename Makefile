@@ -30,7 +30,7 @@ LUCI_DESCRIPTION:=Web interface and automation manager for MetaCubeX mihomo Comm
 # mihomo itself is not a package dependency either: the app downloads and
 # manages the core binary under /usr/libexec/wrtmimi on its own.
 LUCI_DEPENDS:=+luci-base +rpcd +rpcd-mod-ucode +ucode +ucode-mod-fs +ucode-mod-ubus +ucode-mod-uci \
-	+curl +ca-bundle
+	+curl +ca-bundle +unzip
 LUCI_PKGARCH:=all
 
 PKG_LICENSE:=Apache-2.0

@@ -177,6 +177,144 @@ function normalizeRuntimePaths(cfg) {
 	return notes;
 }
 
+/* ---------- dashboard (external-ui) ---------- */
+
+const DEFAULT_UI_URL = 'https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip';
+const UI_ZIP = '/tmp/wrtmimi_ui.zip';
+const UI_TMP = '/tmp/wrtmimi_ui_extract';
+const UI_CDNS = [ 'https://ghfast.top/', 'https://gh-proxy.com/', 'https://gh-proxy.org/', 'https://ghproxy.net/' ];
+
+/*
+ * mihomo serves the dashboard from `external-ui` (relative to the home dir,
+ * /etc/wrtmimi, unless absolute) and only downloads it from `external-ui-url`
+ * itself when the directory is missing. That download sits on the critical
+ * path of the first start, and profile URLs are often plain GitHub links the
+ * router cannot reach. Fetch and unpack the archive while the profile is
+ * prepared instead, so the core finds a complete local copy and the panel
+ * works as soon as the service is up. The stored profile is not modified:
+ * only the dashboard directory on disk is populated.
+ */
+function uiTargetOf(cfg) {
+	let ui = cfg['external-ui'];
+	if (type(ui) != 'string') return null;
+	ui = trim(ui);
+	if (ui == '') return null;
+
+	let base = ui;
+	if (substr(base, 0, 1) != '/') base = WORK_DIR + '/' + replace(base, /^\.?\/+/, '');
+	base = replace(base, /\/+$/, '');
+	if (base == '') return null;
+
+	let name = '';
+	if (type(cfg['external-ui-name']) == 'string') name = trim(cfg['external-ui-name']);
+	if (name != '' && (!match(name, /^[a-zA-Z0-9._-]+$/) || name == '.' || name == '..')) name = '';
+
+	return { base: base, name: name, target: name != '' ? (base + '/' + name) : base };
+}
+
+function uiUrlCandidates(url) {
+	let out = [ url ];
+	let cursor = uci.cursor();
+	if (getMainOption(cursor, 'cdn_mode', 'auto') == 'off') return out;
+
+	/* The profile URL may already be wrapped in some third-party proxy
+	 * (https://some-proxy/https://github.com/...). Unwrap it so the built-in
+	 * mirrors can be tried when that proxy is down. */
+	let gh = '';
+	let gi = index(url, 'https://github.com/');
+	if (gi >= 0) gh = substr(url, gi);
+	if (gh == '') return out;
+
+	let custom = trim(getMainOption(cursor, 'cdn_custom', ''));
+	if (custom != '' && match(custom, /^https?:\/\//)) {
+		if (substr(custom, length(custom) - 1) != '/') custom += '/';
+		push(out, custom + gh);
+	}
+	for (let p in UI_CDNS) push(out, p + gh);
+	return out;
+}
+
+function uiDownload(url, dest, maxTime) {
+	fs.unlink(dest);
+	let rc = system(['curl', '-fsSL', '--connect-timeout', '8', '--max-time', maxTime, '-o', dest, url]);
+	if (rc != 0) {
+		fs.unlink(dest);
+		return false;
+	}
+	let st = fs.stat(dest);
+	return !!(st && st.size > 0);
+}
+
+/* Archives are either flat (zashboard dist.zip) or wrap everything in one
+ * top-level folder (metacubexd gh-pages.zip). Both must land as the target
+ * directory's index.html, not one level below it. */
+function uiRootOf(dir) {
+	if (fs.stat(dir + '/index.html')) return dir;
+	let names = fs.lsdir(dir) || [];
+	let found = null;
+	for (let n in names) {
+		if (n == '.' || n == '..') continue;
+		if (fs.stat(dir + '/' + n + '/index.html')) {
+			if (found != null) return null;
+			found = n;
+		}
+	}
+	return found != null ? (dir + '/' + found) : null;
+}
+
+function ensureDashboard(cfg) {
+	let t = uiTargetOf(cfg);
+	if (!t) return { ok: true, skipped: true };
+	if (fs.stat(t.target + '/index.html')) return { ok: true, skipped: true, path: t.target };
+
+	let url = (type(cfg['external-ui-url']) == 'string') ? trim(cfg['external-ui-url']) : '';
+	if (url == '') url = DEFAULT_UI_URL;
+	if (!match(url, /^https?:\/\//)) {
+		logTask(sprintf('ERROR: invalid external-ui-url "%s"; dashboard not downloaded', url));
+		return { ok: false, error: 'invalid external-ui-url' };
+	}
+
+	if (!fs.access('/usr/bin/unzip', 'x') && !fs.access('/bin/unzip', 'x')) {
+		logTask('ERROR: unzip is not installed; cannot unpack the dashboard into ' + t.target);
+		return { ok: false, error: 'unzip not installed' };
+	}
+
+	let got = false;
+	logTask(sprintf('Downloading dashboard from %s', url));
+	for (let u in uiUrlCandidates(url)) {
+		if (uiDownload(u, UI_ZIP, '60')) { got = true; break; }
+	}
+	if (!got) {
+		logTask(sprintf('ERROR: dashboard download failed for %s; leaving it to the core', url));
+		return { ok: false, error: 'download failed' };
+	}
+
+	system(['rm', '-rf', UI_TMP]);
+	system(['mkdir', '-p', UI_TMP]);
+	let rc = system(['unzip', '-q', '-o', UI_ZIP, '-d', UI_TMP]);
+	fs.unlink(UI_ZIP);
+	if (rc != 0) {
+		system(['rm', '-rf', UI_TMP]);
+		logTask('ERROR: dashboard archive could not be extracted');
+		return { ok: false, error: 'unzip failed' };
+	}
+
+	let root = uiRootOf(UI_TMP);
+	if (!root) {
+		system(['rm', '-rf', UI_TMP]);
+		logTask('ERROR: dashboard archive has no index.html');
+		return { ok: false, error: 'archive has no index.html' };
+	}
+
+	system(['mkdir', '-p', t.base]);
+	system(['rm', '-rf', t.target]);
+	system(['mkdir', '-p', t.target]);
+	system(['cp', '-a', root + '/.', t.target + '/']);
+	system(['rm', '-rf', UI_TMP]);
+	logTask(sprintf('Dashboard installed at %s', t.target));
+	return { ok: true, path: t.target };
+}
+
 function prepareProfile(id) {
 	if (!validId(id)) return { ok: false, error: 'Invalid profile ID' };
 	let cursor = uci.cursor();
@@ -226,6 +364,9 @@ function prepareProfile(id) {
 	cursor.set('wrtmimi', 'main', 'active_profile', id);
 	cursor.commit('wrtmimi');
 
+	let uiRes = ensureDashboard(cfg);
+	if (!uiRes.ok) logTask(sprintf('Dashboard not prepared for profile "%s": %s', id, uiRes.error || 'failed'));
+
 	logTask(sprintf('Prepared active configuration from profile "%s"', id));
 	return {
 		ok: true,
@@ -252,6 +393,9 @@ function sanitizeFile(filePath) {
 	if (type(cfg) != 'object') return { ok: false, error: 'Configuration root must be a YAML mapping' };
 	let notes = normalizeRuntimePaths(cfg);
 	for (let n in notes) logTask(sprintf('Sanitized %s: %s', filePath, n));
+	/* A hand-written or restored active.yaml gets the same dashboard
+	 * treatment as one prepared from a profile. */
+	ensureDashboard(cfg);
 	return { ok: true, changed: length(notes) > 0, notes: notes };
 }
 

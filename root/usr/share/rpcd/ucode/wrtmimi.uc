@@ -23,6 +23,15 @@ const CORE_LOG_MAX = 1048576;
 const CHECK_FILE = '/tmp/wrtmimi_check.json';
 const RELEASE_CACHE = '/tmp/wrtmimi_release.json';
 const RELEASE_TTL = 600;
+const PLUGIN_REPO = 'OpenSourceVision/luci-app-wrtmimi';
+const PLUGIN_MANAGER = '/usr/libexec/wrtmimi/plugin-manager.sh';
+const PLUGIN_MAIN_PKG = 'luci-app-wrtmimi';
+const PLUGIN_I18N_PKG = 'luci-i18n-wrtmimi-zh-cn';
+const PLUGIN_DIR = '/tmp/wrtmimi_plugin';
+const PLUGIN_TASK_STATE = '/tmp/wrtmimi_plugin_task.json';
+const PLUGIN_TASK_LOCK = '/tmp/wrtmimi_plugin_task.lock';
+const PLUGIN_CHECK_FILE = '/tmp/wrtmimi_plugin_check.json';
+const PLUGIN_CHECK_TTL = 300;
 /* Clash API listens on a fixed local port for the panel link, taken from the
  * core's own defaults when the profile does not spell it out. */
 const DEFAULT_CLASH_PORT = 9090;
@@ -124,7 +133,10 @@ function clashApiOf(cfg) {
 		host: host,
 		port: port,
 		secret: (type(cfg.secret) == 'string') ? cfg.secret : '',
-		ui: (type(cfg['external-ui']) == 'string') ? cfg['external-ui'] : ''
+		ui: (type(cfg['external-ui']) == 'string') ? trim(cfg['external-ui']) : '',
+		/* With external-ui-name mihomo serves the dashboard under
+		 * /ui/<name>/ and /ui/ only lists the directory. */
+		uiName: (type(cfg['external-ui-name']) == 'string') ? trim(cfg['external-ui-name']) : ''
 	};
 }
 
@@ -202,7 +214,9 @@ function inspectJsonFile(path) {
 	let coreMode = join('+', modeKeys);
 
 	let api = clashApiOf(cfg);
-	let panelEnabled = (api.port != null && api.port > 0);
+	/* No external-ui directory means mihomo has no dashboard to serve, even
+	 * though the Clash API itself is up. */
+	let panelEnabled = (api.port != null && api.port > 0 && api.ui != '');
 
 	return {
 		modes: modes,
@@ -212,6 +226,7 @@ function inspectJsonFile(path) {
 		clash_port: api.port,
 		clash_secret: api.secret,
 		clash_ui: api.ui,
+		clash_ui_name: api.uiName,
 		api_host: api.host,
 		api_port: api.port,
 		api_secret: api.secret,
@@ -231,7 +246,7 @@ const COREVER_CACHE = '/tmp/wrtmimi_corever.cache';
 /* Bumped when the shape of a summary changes: the entry is keyed by the config
  * file only, so an old entry would be served to the new UI without the fields
  * it now reads. */
-const SUMMARY_CACHE = '/tmp/wrtmimi_summary_v2.cache';
+const SUMMARY_CACHE = '/tmp/wrtmimi_summary_v3.cache';
 
 function cachedArch() {
 	let raw = fs.readfile(ARCH_CACHE);
@@ -530,6 +545,59 @@ function startCheck(force) {
 		+ 'mv -f ' + shellQuote(tmp) + ' ' + shellQuote(out) + '\n'
 		+ 'rm -f ' + shellQuote(lock) + ' ' + shellQuote(runner) + '\n';
 
+	fs.writefile(runner, script);
+	system(['/bin/sh', '-c', '/bin/sh ' + shellQuote(runner) + ' >/dev/null 2>&1 &']);
+}
+
+/* ---------- plugin self-update helpers ---------- */
+
+function readJsonFile(path) {
+	let raw = fs.readfile(path);
+	if (!raw) return null;
+	try {
+		return json(raw);
+	} catch (e) {
+		return null;
+	}
+}
+
+function pluginTaskRunning() {
+	let pid = trim(fs.readfile(PLUGIN_TASK_LOCK) || '');
+	return pid != '' && fs.stat('/proc/' + pid) != null;
+}
+
+/* The installed package version: apk keeps P:/V: pairs in installed, opkg
+ * keeps Package:/Version: pairs in status, source builds carry a single-line
+ * /usr/libexec/wrtmimi/version. Same precedence as get_about(). */
+function pluginInstalledVersion() {
+	let version = '';
+	let db = fs.readfile('/lib/apk/db/installed') || fs.readfile('/usr/lib/opkg/status') || '';
+	let pkg = '', ver = '';
+	let lines = split(db, '\n');
+	for (let i = 0; i < length(lines); i++) {
+		let line = lines[i];
+		if (substr(line, 0, 2) == 'P:') {
+			pkg = trim(substr(line, 2));
+			ver = '';
+		} else if (substr(line, 0, 2) == 'V:') {
+			ver = trim(substr(line, 2));
+		} else if (line == '' && (pkg == 'luci-app-wrtmimi' || pkg == 'luci-i18n-wrtmimi-zh-cn')) {
+			if (pkg == 'luci-app-wrtmimi' && ver != '') { version = ver; break; }
+		}
+	}
+	if (version == '') {
+		let v = fs.readfile('/usr/libexec/wrtmimi/version');
+		if (v) version = trim(v);
+	}
+	return version;
+}
+
+function startPluginTask(action, tag) {
+	let runner = PLUGIN_DIR + '.run';
+	let script = '#!/bin/sh\n'
+		+ 'echo $$ > ' + shellQuote(PLUGIN_TASK_LOCK) + '\n'
+		+ shellQuote(PLUGIN_MANAGER) + ' ' + shellQuote(action) + ' ' + shellQuote(tag || '') + ' >/dev/null 2>&1\n'
+		+ 'rm -f ' + shellQuote(PLUGIN_TASK_LOCK) + ' ' + shellQuote(runner) + '\n';
 	fs.writefile(runner, script);
 	system(['/bin/sh', '-c', '/bin/sh ' + shellQuote(runner) + ' >/dev/null 2>&1 &']);
 }
@@ -1088,6 +1156,110 @@ return {
 				// place is safe: the next line lands at the new end.
 				fs.writefile(CORE_LOG, '');
 				return { ok: true };
+			}
+		},
+
+		/* ---------- plugin self-update (GitHub Releases) ---------- */
+
+		check_plugin_update: {
+			args: { force: '' },
+			call: function(req) {
+				let force = (req.args.force == '1' || req.args.force === true);
+				if (!pluginTaskRunning()) {
+					if (!force) {
+						let cached = readJsonFile(PLUGIN_CHECK_FILE);
+						if (cached && cached.ok) {
+							cached.pending = false;
+							return cached;
+						}
+					}
+					startPluginTask('check', '');
+				}
+				return { ok: true, pending: true };
+			}
+		},
+
+		get_plugin_check: {
+			call: function() {
+				let res = readJsonFile(PLUGIN_CHECK_FILE) || { ok: true, pending: false };
+				res.pending = pluginTaskRunning();
+				res.installed = pluginInstalledVersion();
+				return res;
+			}
+		},
+
+		get_plugin_task: {
+			call: function() {
+				let state = readJsonFile(PLUGIN_TASK_STATE) || { status: 'idle', message: '' };
+				if (state.status == 'running' && !pluginTaskRunning()) {
+					state.status = (readJsonFile(PLUGIN_TASK_STATE) || {}).status || 'idle';
+					if (state.status == 'running') state.status = 'idle';
+				}
+				state.installed = pluginInstalledVersion();
+				return state;
+			}
+		},
+
+		install_plugin: {
+			args: { tag: '' },
+			call: function(req) {
+				let tag = req.args.tag || '';
+				if (tag != '' && !match(tag, /^[a-zA-Z0-9._-]+$/)) {
+					return { ok: false, error: 'Invalid tag format' };
+				}
+				if (pluginTaskRunning()) {
+					return { ok: false, error: 'Plugin task is already running' };
+				}
+				startPluginTask('install', tag);
+				return { ok: true, started: true };
+			}
+		},
+
+		get_about: {
+			call: function() {
+				/* The package version is whatever the package manager installed:
+				 * apk keeps it in /lib/apk/db/installed (P:/V: pairs), opkg in
+				 * /usr/lib/opkg/status (Package:/Version: pairs). Read the file
+				 * directly instead of shelling out so a busy package manager
+				 * cannot block this RPC. */
+				let version = '';
+				let db = fs.readfile('/lib/apk/db/installed') || fs.readfile('/usr/lib/opkg/status') || '';
+				let pkg = '', ver = '';
+				let lines = split(db, '\n');
+				for (let i = 0; i < length(lines); i++) {
+					let line = lines[i];
+					if (substr(line, 0, 2) == 'P:') {
+						pkg = trim(substr(line, 2));
+						ver = '';
+					} else if (substr(line, 0, 2) == 'V:') {
+						ver = trim(substr(line, 2));
+					} else if (line == '' && (pkg == 'luci-app-wrtmimi' || pkg == 'luci-i18n-wrtmimi-zh-cn')) {
+						if (pkg == 'luci-app-wrtmimi' && ver != '') { version = ver; break; }
+					}
+				}
+				/* Builds that are not installed through a package manager still
+				 * carry the build timestamp in this file. */
+				if (version == '') {
+					let v = fs.readfile('/usr/libexec/wrtmimi/version');
+					if (v) version = trim(v);
+				}
+
+				let rel = fs.readfile('/etc/openwrt_release') || '';
+				let desc = '';
+				let relLines = split(rel, '\n');
+				for (let i = 0; i < length(relLines); i++) {
+					if (substr(relLines[i], 0, 20) == "DISTRIB_DESCRIPTION=") {
+						desc = trim(replace(substr(relLines[i], 20), /^['"]|['"]$/g, ''));
+						break;
+					}
+				}
+
+				return {
+					ok: true,
+					version: version,
+					project_url: 'https://github.com/OpenSourceVision/luci-app-wrtmimi',
+					system: desc
+				};
 			}
 		}
 	}

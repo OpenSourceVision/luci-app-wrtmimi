@@ -57,7 +57,7 @@ var callSaveCoreSettings = rpc.declare({
 /* Bump when the stylesheet changes: browsers keep an unchanged stylesheet URL
  * in cache across plugin updates, and half-new markup with an old stylesheet
  * looks broken in ways that are hard to explain. */
-var CSS_VERSION = '21';
+var CSS_VERSION = '24';
 
 /* Status poll period in seconds. Uptime and memory are two small /proc reads,
  * so this can afford to be short; five seconds makes a start or a restart show
@@ -118,14 +118,17 @@ function isWildcardHost(host) {
 function buildPanelUrl(st) {
 	var sum = (st && st.active_summary) || {};
 
-	/* mihomo serves its Clash API (and an external dashboard under /ui/)
-	 * at external-controller. No controller, no panel link. */
-	if (sum.clash_port) {
+	/* mihomo serves its Clash API at external-controller and the dashboard
+	 * under /ui/ only when the profile names an external-ui directory. With
+	 * external-ui-name the files live in /ui/<name>/ and /ui/ itself is just
+	 * a directory listing, so the name belongs in the link. */
+	if (sum.clash_port && sum.clash_ui) {
 		var rawHost = (sum.clash_host || '').trim();
 		var host = isWildcardHost(rawHost) ? window.location.hostname : rawHost.replace(/^\[|\]$/g, '');
 		var port = sum.clash_port;
 		var secret = sum.clash_secret || '';
-		var url = 'http://' + host + ':' + port + '/ui/';
+		var uiName = (sum.clash_ui_name || '').trim();
+		var url = 'http://' + host + ':' + port + '/ui/' + (uiName ? encodeURIComponent(uiName) + '/' : '');
 		if (secret) {
 			url += '?hostname=' + encodeURIComponent(host)
 				+ '&port=' + encodeURIComponent(String(port))
