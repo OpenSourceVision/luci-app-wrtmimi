@@ -16,7 +16,7 @@
 REPO="OpenSourceVision/luci-app-wrtmimi"
 RELEASES_URL="https://github.com/${REPO}/releases"
 ATOM_URL="https://github.com/${REPO}/releases.atom"
-PLUGIN_MANAGER_REV="4"
+PLUGIN_MANAGER_REV="5"
 TASK_STATE="/tmp/wrtmimi_plugin_task.json"
 CHECK_FILE="/tmp/wrtmimi_plugin_check.json"
 TASK_LOG="/tmp/log/wrtmimi-tasks.log"
@@ -86,15 +86,22 @@ installed_version() {
 # by several minutes (observed atom=261226.1328 vs page=261226.1342), so the
 # page is the primary source; Atom remains only as a network fallback.
 fetch_release_page() {
-	local tag="$1" page_tmp assets_tmp resolved_tag rec
+	local tag="$1" page_tmp assets_tmp resolved_tag rec _try ok
 	page_tmp="/tmp/wrtmimi_rel.$$.$RANDOM.html"
 	assets_tmp="/tmp/wrtmimi_assets.$$.$RANDOM.html"
 
-	curl -fsSL --connect-timeout 6 --max-time 15 \
-		-H 'User-Agent: luci-app-wrtmimi' -H 'Cache-Control: no-cache' \
-		"${RELEASES_URL}?nocache=$RANDOM" -o "$page_tmp" 2>/dev/null || {
+	ok=0
+	for _try in 1 2; do
+		if curl -fsSL --connect-timeout 6 --max-time 15 \
+			-H 'User-Agent: luci-app-wrtmimi' -H 'Cache-Control: no-cache' \
+			"${RELEASES_URL}?nocache=$RANDOM$_try" -o "$page_tmp" 2>/dev/null; then
+			ok=1
+			break
+		fi
+	done
+	if [ "$ok" != 1 ]; then
 		rm -f "$page_tmp"; return 1;
-	}
+	fi
 
 	resolved_tag="$(ucode -e '
 		let fs = require("fs");
@@ -137,9 +144,11 @@ fetch_release_page() {
 
 	# APK links live in the release's expanded_assets fragment; the releases
 	# page body also mentions the apk filenames and serves as a fallback.
-	curl -fsSL --connect-timeout 6 --max-time 12 -H "User-Agent: luci-app-wrtmimi" \
-		"https://github.com/${REPO}/releases/expanded_assets/${resolved_tag}" \
-		-o "$assets_tmp" 2>/dev/null || true
+	for _try in 1 2; do
+		curl -fsSL --connect-timeout 6 --max-time 12 -H "User-Agent: luci-app-wrtmimi" \
+			"https://github.com/${REPO}/releases/expanded_assets/${resolved_tag}" \
+			-o "$assets_tmp" 2>/dev/null && break
+	done
 
 	rec="$(ucode -e '
 		let fs = require("fs");
@@ -194,12 +203,21 @@ fetch_release_page() {
 # plus the release's expanded_assets fragment. No api.github.com calls at all,
 # so the shared-IP anonymous rate limit can never break update checks.
 fetch_release_atom() {
-	local tag="$1" atom_tmp assets_tmp resolved_tag rec
+	local tag="$1" atom_tmp assets_tmp resolved_tag rec _try ok
 	atom_tmp="/tmp/wrtmimi_atom.$$.$RANDOM.xml"
 	assets_tmp="/tmp/wrtmimi_assets.$$.$RANDOM.html"
 
-	curl -fsSL --connect-timeout 6 --max-time 15 -H "User-Agent: luci-app-wrtmimi" \
-		"$ATOM_URL" -o "$atom_tmp" 2>/dev/null || { rm -f "$atom_tmp"; return 1; }
+	ok=0
+	for _try in 1 2; do
+		if curl -fsSL --connect-timeout 6 --max-time 15 -H "User-Agent: luci-app-wrtmimi" \
+			"$ATOM_URL" -o "$atom_tmp" 2>/dev/null; then
+			ok=1
+			break
+		fi
+	done
+	if [ "$ok" != 1 ]; then
+		rm -f "$atom_tmp"; return 1;
+	fi
 
 	resolved_tag="$(ucode -e '
 		let fs = require("fs");
