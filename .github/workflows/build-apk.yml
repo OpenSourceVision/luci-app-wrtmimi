@@ -9,7 +9,7 @@ on:
         type: string
         default: ""
       release_tag:
-        description: "Release 标签（留空则使用构建时间，格式 YYMMDD_HHMM）"
+        description: "Release 标签（留空则与 APK 版本号一致，格式 YYMMDD.HHMM）"
         required: false
         type: string
         default: ""
@@ -188,9 +188,13 @@ jobs:
           set -euo pipefail
           cd sdk
 
-          # Pin the build timestamp once so the package version and the
-          # release tag (derived later) describe the same build.
-          echo "WRTMIMI_BUILD_VERSION=$(date +%y%m%d_%H%M)" >> "$GITHUB_ENV"
+          # Pin the build timestamp once and export it to this step's `make`
+          # as well as to later steps. GITHUB_ENV only reaches subsequent
+          # steps, so writing it without exporting made `make` fall back to
+          # its own `date` and produced an APK version different from the tag.
+          WRTMIMI_BUILD_VERSION="$(date +%y%m%d.%H%M)"
+          export WRTMIMI_BUILD_VERSION
+          echo "WRTMIMI_BUILD_VERSION=$WRTMIMI_BUILD_VERSION" >> "$GITHUB_ENV"
 
           ccache --zero-stats >/dev/null 2>&1 || true
           ccache --max-size="$CCACHE_MAXSIZE"
@@ -234,8 +238,12 @@ jobs:
           ls -lh out/
 
           # The version is the build timestamp pinned when compilation started
-          # (YYMMDD_HHMM); the packaged form swaps '_' for '.' per apk grammar.
-          PKG_VER="${WRTMIMI_BUILD_VERSION:-$(date +%y%m%d_%H%M)}"
+          # (YYMMDD.HHMM), identical to the version embedded in the APK.
+          PKG_VER="${WRTMIMI_BUILD_VERSION:-}"
+          if [ -z "$PKG_VER" ]; then
+            echo "::error::WRTMIMI_BUILD_VERSION was not passed to the build."
+            exit 1
+          fi
 
           REQ_TAG="${{ inputs.release_tag }}"
           if [ -n "$REQ_TAG" ]; then
@@ -270,6 +278,13 @@ jobs:
                 sort |
                 head -n 1
             )"
+          fi
+
+          # Fail loudly instead of publishing a release whose tag/title
+          # disagrees with the packaged APK version.
+          if [ -n "$MAIN_APK" ] && [[ "$MAIN_APK" != *"${PKG_VER}.apk" ]]; then
+            echo "::error::APK version (${MAIN_APK}) does not match build version (${PKG_VER})."
+            exit 1
           fi
 
           {
