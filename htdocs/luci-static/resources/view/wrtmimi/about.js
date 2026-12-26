@@ -9,7 +9,7 @@ var callGetTask = rpc.declare({ object: 'luci.wrtmimi', method: 'get_plugin_task
 var callInstall = rpc.declare({ object: 'luci.wrtmimi', method: 'install_plugin', params: ['tag'] });
 
 /* Keep this in sync with the CSS_VERSION used by the other views. */
-var CSS_VERSION = '26';
+var CSS_VERSION = '27';
 
 function loadStylesheet() {
 	if (document.getElementById('wrtmimi-theme-style')) return;

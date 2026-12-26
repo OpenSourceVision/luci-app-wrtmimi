@@ -264,6 +264,9 @@ msgstr "拉取失败：%s"
 msgid "Update failed: %s"
 msgstr "更新失败：%s"
 
+msgid "Activating \"%s\"..."
+msgstr "正在激活“%s”..."
+
 msgid "Activation failed: %s"
 msgstr "激活失败：%s"
 

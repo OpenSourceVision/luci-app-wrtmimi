@@ -944,20 +944,31 @@ return {
 			call: function(req) {
 				let id = req.args.id;
 				if (!validId(id)) return { ok: false, error: 'Invalid profile ID' };
+
+				let svc = ubus.call('service', 'list', { name: 'wrtmimi' });
+				let running = !!(svc && svc.wrtmimi && svc.wrtmimi.instances && svc.wrtmimi.instances.wrtmimi && svc.wrtmimi.instances.wrtmimi.running);
+
+				/* Stop before swapping active.yaml: the uci commit inside
+				 * prepare and the file change itself would otherwise fire
+				 * procd's reload trigger / file watch on top of our restart.
+				 * Stopping first also lets us bring the old config back if
+				 * validation of the new profile fails. */
+				if (running) system(['/etc/init.d/wrtmimi', 'stop']);
+
 				let res = runCmd('/usr/libexec/wrtmimi/sub-manager.uc prepare ' + shellQuote(id));
 				let parsed;
 				try {
 					parsed = json(res.out);
 				} catch (e) {
-					return { ok: false, error: res.out || 'Failed to prepare profile' };
+					parsed = { ok: false, error: res.out || 'Failed to prepare profile' };
 				}
-				if (!parsed.ok) return parsed;
-
-				let svc = ubus.call('service', 'list', { name: 'wrtmimi' });
-				let running = !!(svc && svc.wrtmimi && svc.wrtmimi.instances && svc.wrtmimi.instances.wrtmimi && svc.wrtmimi.instances.wrtmimi.running);
+				if (!parsed.ok) {
+					if (running) system(['/etc/init.d/wrtmimi', 'start']);
+					return parsed;
+				}
 
 				if (running) {
-					system(['/etc/init.d/wrtmimi', 'reload']);
+					system(['/etc/init.d/wrtmimi', 'start']);
 					parsed.reloaded = true;
 				}
 				return parsed;
