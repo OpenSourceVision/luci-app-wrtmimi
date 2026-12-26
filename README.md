@@ -10,44 +10,26 @@ mihomo 图形面板 · OpenWrt 25+ · 全架构通用
 
 </div>
 
-## 安装
+## 特性
 
-**一键安装（OpenWrt 25+）**
+- 订阅管理与 YAML 编辑、实时日志
+- mihomo 内核独立管理，支持一键更新
+- 内核下载 CDN 测速选源
+
+## 安装
 
 ```sh
 wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
 ```
 
-jsDelivr 镜像（任选可达的；脚本内部直接使用 jsDelivr 下载 APK，不走其它 CDN）：
+可替换为其余 jsDelivr 镜像：`gcore.jsdelivr.net`、`testingcf.jsdelivr.net`、`cdn.jsdelivr.net`。请使用 `@latest` 而非 `@main`，后者缓存最长 12 小时。
 
-```sh
-wget -qO- https://gcore.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
-wget -qO- https://testingcf.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
-wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
-```
-
-请使用 `@latest` 而不是 `@main`：jsDelivr 会缓存 `@main` 分支最长 12 小时，可能拿到旧脚本。
-
-**手动安装**
-
-下载 [Releases](https://github.com/OpenSourceVision/luci-app-wrtmimi/releases) 中的 `luci-app-wrtmimi-*.apk` 及 `luci-i18n-wrtmimi-zh-cn-*.apk`，上传至 `/tmp` 后安装：
+手动安装：下载 [Releases](https://github.com/OpenSourceVision/luci-app-wrtmimi/releases) 中的 APK 至 `/tmp` 后安装：
 
 ```sh
 apk add --allow-untrusted /tmp/luci-app-wrtmimi-*.apk
 apk add --allow-untrusted /tmp/luci-i18n-wrtmimi-zh-cn-*.apk
 ```
-
-## 依赖
-
-安装后自动检测：已装则跳过，源内有则安装，内核已内建则记 `n/a`；固件升级后于下次启动重新检测。
-
-| 场景 | 依赖包 |
-| :--- | :--- |
-| TUN | `kmod-tun` `nftables` |
-| TProxy | `kmod-nft-tproxy` `kmod-nft-socket` `kmod-nft-queue` |
-| 通用 | `kmod-inet-diag` `ca-bundle` |
-
-`kmod-*` 须与固件内核严格一致，请用本机包管理器安装，不要跨设备拷贝。
 
 ## 卸载
 
@@ -55,15 +37,25 @@ apk add --allow-untrusted /tmp/luci-i18n-wrtmimi-zh-cn-*.apk
 wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/uninstall.sh | sh
 ```
 
-备用镜像：`https://gcore.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/uninstall.sh`、`https://testingcf.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/uninstall.sh`。
+移除插件、配置、订阅、内核、计划任务与缓存，保留依赖包。可选参数：`-n` 演练、`-y` 跳过确认、`-k` 保留配置、`-b` 备份至 `/root`。
 
-清掉包、配置、订阅、内核、计划任务、nft 表与缓存，依赖包保留。支持 `-n` 演练、`-y` 跳过确认、`-k` 保留配置、`-b` 备份到 `/root`。
+## 依赖
+
+安装后自动检测：已装跳过，源内安装，内建则记 `n/a`；固件升级后于下次启动重新检测。
+
+| 场景 | 依赖包 |
+| :--- | :--- |
+| TUN | `kmod-tun` `nftables` |
+| TProxy | `kmod-nft-tproxy` `kmod-nft-socket` `kmod-nft-queue` |
+| 通用 | `kmod-inet-diag` `ca-bundle` |
+
+`kmod-*` 须与固件内核严格一致，请通过本机包管理器安装。
 
 ## 目录
 
 | 用途 | 路径 |
 | :--- | :--- |
 | 内核 | `/usr/libexec/wrtmimi/mihomo` |
-| 配置 | `/etc/wrtmimi/profiles/`（YAML） |
+| 配置 | `/etc/wrtmimi/profiles/` |
 | 运行配置 | `/etc/wrtmimi/active.yaml` |
 | 插件设置 | `/etc/config/wrtmimi` |
