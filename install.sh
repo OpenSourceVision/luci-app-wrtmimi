@@ -2,21 +2,19 @@
 # =============================================================================
 #  luci-app-wrtmimi 一键安装脚本（OpenWrt 25+ / apk）
 #
-#  安装包只有几十 KB，直接从 jsDelivr 下载，不再做 CDN 握手/测速/选源：
-#    wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh
-#    wget -qO- https://gcore.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh
-#    wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh
+#  安装包只有几十 KB，直接从 GitHub raw 下载，不走 jsDelivr / CDN：
+#    wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/install.sh | sh
 #
-#  脚本内 APK 地址固定在下方 BASE（jsDelivr），构建工作流会把 APK 同步提交到
-#  dist/ 目录；用 @latest 避免 @main 最长 12 小时的分支缓存。
+#  脚本内 APK 地址固定在下方 BASE（GitHub raw main 分支），构建工作流会把
+#  APK 同步提交到 dist/ 目录。
 #
 #  参数：-n 演练、--no-i18n 跳过中文包、-h 帮助
 # =============================================================================
 
 set -u
 
-# jsDelivr 上的插件目录（构建后由工作流更新 dist/ 下的 APK）
-BASE="${WRTMIMI_BASE:-https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest}"
+# GitHub raw 上的插件目录（构建后由工作流更新 dist/ 下的 APK）
+BASE="${WRTMIMI_BASE:-https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main}"
 MAIN_APK="dist/luci-app-wrtmimi.apk"
 I18N_APK="dist/luci-i18n-wrtmimi-zh-cn.apk"
 
@@ -30,7 +28,7 @@ usage() {
 luci-app-wrtmimi 一键安装（OpenWrt 25+ / apk）
 
 用法：
-  wget -qO- <jsdelivr-url>/install.sh | sh [-s -- 参数...]
+  wget -qO- <raw-url>/install.sh | sh [-s -- 参数...]
   sh install.sh [参数...]
 
 参数：
@@ -38,7 +36,7 @@ luci-app-wrtmimi 一键安装（OpenWrt 25+ / apk）
   --no-i18n          不安装中文语言包
   -h, --help         显示本帮助
 
-APK 直接从 jsDelivr 下载，不使用其它 CDN。
+APK 直接从 GitHub raw 下载。
 EOF
 }
 

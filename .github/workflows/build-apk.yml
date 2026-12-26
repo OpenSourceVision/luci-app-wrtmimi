@@ -280,8 +280,7 @@ jobs:
             echo '## 一键安装（OpenWrt 25+）'
             echo
             echo '```sh'
-            echo 'wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh'
-            echo '# 其它 jsDelivr 镜像：gcore.jsdelivr.net / testingcf.jsdelivr.net / cdn.jsdelivr.net'
+            echo 'wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/install.sh | sh'
             echo '```'
             echo
             echo '## 手动安装命令（OpenWrt 25+）'
@@ -327,9 +326,9 @@ jobs:
           draft: false
           prerelease: false
 
-      # install.sh downloads the tiny APKs straight from jsDelivr, which only
-      # serves files in the repo: keep the latest copies in dist/ on main.
-      - name: Sync APKs to dist/ for jsDelivr
+      # install.sh downloads the tiny APKs from GitHub raw: keep the latest
+      # copies in dist/ on main.
+      - name: Sync APKs to dist/ for install.sh
         if: ${{ inputs.create_release }}
         shell: bash
         env:
@@ -375,13 +374,3 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           }
-
-          # Refresh jsDelivr @latest right away (branches can be cached 12h).
-          for p in \
-            dist/luci-app-wrtmimi.apk \
-            dist/luci-i18n-wrtmimi-zh-cn.apk \
-            dist/version; do
-            curl -fsS --max-time 15 \
-              "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@latest/${p}" \
-              >/dev/null || true
-          done

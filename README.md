@@ -19,7 +19,7 @@
 在路由器 Shell 中执行：
 
 ```sh
-wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
+wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/install.sh | sh
 ```
 
 ### 手动安装
