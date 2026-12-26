@@ -167,9 +167,6 @@ msgstr ""
 msgid "Invalid YAML: %s"
 msgstr ""
 
-msgid "YAML Content"
-msgstr ""
-
 msgid "Kept: profiles, subscriptions, cache and settings"
 msgstr ""
 
@@ -225,9 +222,6 @@ msgid "Please choose a valid daily update time."
 msgstr ""
 
 msgid "Please enter a profile name."
-msgstr ""
-
-msgid "Please upload or enter mihomo YAML content."
 msgstr ""
 
 msgid "Plugin Log"
@@ -483,4 +477,7 @@ msgid "Reload the file from disk and discard your changes?"
 msgstr ""
 
 msgid "No editable files yet. Add a profile on the Subscriptions page first."
+msgstr ""
+
+msgid "Please choose a mihomo YAML file."
 msgstr ""

@@ -125,7 +125,9 @@ return view.extend({
 		var self = this, isSub = mode === 'subscription';
 		var nameInput = E('input', { 'id': 'wrtmimi-profile-name', 'type': 'text', 'class': 'cbi-input-text', 'placeholder': _('Profile Name') });
 		var urlInput = E('input', { 'id': 'wrtmimi-profile-url', 'type': 'url', 'class': 'cbi-input-text', 'placeholder': 'https://example.com/clash.yaml' });
-				var textArea = E('textarea', { 'id': 'wrtmimi-profile-content', 'class': 'cbi-input-textarea', 'placeholder': 'mixed-port: 7890\ntun:\n  enable: true\nproxies: []\nrules: []' });
+		/* The uploaded file is the only source of YAML content: reading it into
+		 * a variable keeps the dialog to name + file picker. */
+		var fileContent = '';
 		/* Uploads are matched by profile name - the file picker takes it from the
 		 * uploaded file name - so re-uploading the same file must not quietly
 		 * create a second copy. */
@@ -155,7 +157,7 @@ return view.extend({
 			nameInput.value = file.name.replace(/\.(yaml|yml)$/i, '');
 			updateDupNote();
 			var reader = new FileReader();
-			reader.onload = function(e) { textArea.value = e.target.result || ''; };
+			reader.onload = function(e) { fileContent = e.target.result || ''; };
 			reader.readAsText(file);
 		} });
 		fileInput.id = 'wrtmimi-profile-file';
@@ -175,22 +177,14 @@ return view.extend({
 				? makeField(_('Subscription URL'), urlInput, urlInput.id)
 				: makeField(_('Upload YAML'), fileInput, fileInput.id)
 		];
-		if (!isSub) {
-			body.push(E('div', { 'class': 'wrtmimi-field' }, [
-				E('label', { 'class': 'wrtmimi-field-label', 'for': textArea.id }, _('YAML Content')),
-				E('div', { 'class': 'wrtmimi-field-control' }, [
-					textArea
-				])
-			]));
-		}
 		body.push(error, conflict);
 
 		var collect = function() {
 			error.hidden = true;
-			var name = (nameInput.value || '').trim(), url = isSub ? (urlInput.value || '').trim() : '', content = textArea.value || '';
+			var name = (nameInput.value || '').trim(), url = isSub ? (urlInput.value || '').trim() : '', content = isSub ? '' : fileContent;
 			if (!name) { showError(_('Please enter a profile name.')); return null; }
 			if (isSub && !/^https?:\/\//.test(url)) { showError(_('Subscription URL must start with http:// or https://')); return null; }
-			if (!isSub && !content.trim()) { showError(_('Please upload or enter mihomo YAML content.')); return null; }
+			if (!isSub && !content.trim()) { showError(_('Please choose a mihomo YAML file.')); return null; }
 			return { name: name, url: url, content: content };
 		};
 

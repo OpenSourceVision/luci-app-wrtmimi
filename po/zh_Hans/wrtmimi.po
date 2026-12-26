@@ -219,9 +219,6 @@ msgstr "配置名称"
 msgid "Subscription URL"
 msgstr "订阅链接"
 
-msgid "YAML Content"
-msgstr "YAML 内容"
-
 msgid "Add Local YAML"
 msgstr "添加本地配置"
 
@@ -287,9 +284,6 @@ msgstr "请输入配置名称。"
 
 msgid "Subscription URL must start with http:// or https://"
 msgstr "订阅链接必须以 http:// 或 https:// 开头"
-
-msgid "Please upload or enter mihomo YAML content."
-msgstr "请上传或输入 mihomo YAML 配置内容。"
 
 msgid "Running"
 msgstr "运行中"
@@ -485,3 +479,6 @@ msgstr "从磁盘重新加载并丢弃当前修改？"
 
 msgid "No editable files yet. Add a profile on the Subscriptions page first."
 msgstr "还没有可编辑的文件，请先在“订阅”页添加配置。"
+
+msgid "Please choose a mihomo YAML file."
+msgstr "请选择 mihomo YAML 文件。"
