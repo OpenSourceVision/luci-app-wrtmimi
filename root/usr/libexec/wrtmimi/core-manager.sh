@@ -10,7 +10,7 @@
 REPO="MetaCubeX/mihomo"
 # Bump whenever the installer logic changes; printed by `diag` so the running
 # revision on a device can be identified without guessing.
-CORE_MANAGER_REV="10"
+CORE_MANAGER_REV="11"
 RELEASES_URL="https://github.com/${REPO}/releases"
 CORE_PATH="/usr/libexec/wrtmimi/mihomo"
 CORE_BACKUP="/tmp/wrtmimi-mihomo.bak"
@@ -194,22 +194,28 @@ probe_sources() {
 		i=$((i + 1))
 		(
 			url="$(prefix_url "$prefix" "$RELEASES_URL")"
-			res="$(curl -fsSL -o /dev/null -w '%{http_code} %{time_total}' \
+			# Some proxies redirect the releases HTML page to their own SPA
+			# landing page with HTTP 200 (which even contains the literal
+			# "/releases/tag/" in its JS). Require the actual "Latest" badge so
+			# only a proxy serving a real release page can be ranked.
+			res="$(curl -fsSL --compressed -o "${tmp}/p.${i}" -w '%{http_code} %{time_total}' \
 				--connect-timeout 4 --max-time 6 -H "User-Agent: luci-app-wrtmimi" \
 				"$url" 2>/dev/null)"
 			code="$(printf '%s' "$res" | awk '{ print $1 }')"
 			case "$code" in
 				''|*[!0-9]*) code=0 ;;
 			esac
-			if [ "$code" -ge 200 ] && [ "$code" -lt 400 ]; then
-				printf '%s\t%s\n' "$(printf '%s' "$res" | awk '{ printf "%d", $2 * 1000 }')" "$prefix" > "${tmp}/${i}"
+			if [ "$code" -ge 200 ] && [ "$code" -lt 400 ] && \
+			   grep -q 'Label--success Label--large">Latest' "${tmp}/p.${i}" 2>/dev/null; then
+				printf '%s\t%s\n' "$(printf '%s' "$res" | awk '{ printf "%d", $2 * 1000 }')" "$prefix" > "${tmp}/r.${i}"
 			fi
+			rm -f "${tmp}/p.${i}"
 		) &
 	done
 	wait
 
-	if [ -n "$(ls -A "$tmp" 2>/dev/null)" ]; then
-		ranked="$(cat "${tmp}"/* 2>/dev/null | sort -n)"
+	if [ -n "$(ls "${tmp}"/r.* 2>/dev/null)" ]; then
+		ranked="$(cat "${tmp}"/r.* 2>/dev/null | sort -n)"
 		log_task "CDN latency probe: ${i} mirrors raced in parallel"
 		printf '%s\n' "$ranked" | awk -F'\t' '{ printf "  %s  %s ms\n", $2, $1 }' | \
 			while IFS= read -r line; do log_task "$line"; done
@@ -428,7 +434,7 @@ fetch_via_page() {
 	local page_url exp_raw exp_url resolved_tag
 
 	page_url="$(prefix_url "$prefix" "$RELEASES_URL")"
-	if ! curl -fsSL --connect-timeout 6 --max-time 12 -H "User-Agent: luci-app-wrtmimi" \
+	if ! curl -fsSL --compressed --connect-timeout 6 --max-time 30 -H "User-Agent: luci-app-wrtmimi" \
 		-H "Cache-Control: no-cache" "$page_url" -o "$page_tmp" 2>/dev/null; then
 		log_task "page: cannot fetch ${page_url}"
 		return 1
@@ -482,7 +488,7 @@ fetch_via_page() {
 	exp_raw="https://github.com/${REPO}/releases/expanded_assets/${resolved_tag}"
 	exp_url="$(prefix_url "$prefix" "$exp_raw")"
 
-	if curl -fsSL --connect-timeout 6 --max-time 10 -H "User-Agent: luci-app-wrtmimi" "$exp_url" -o "$assets_tmp" 2>/dev/null && \
+	if curl -fsSL --compressed --connect-timeout 6 --max-time 20 -H "User-Agent: luci-app-wrtmimi" "$exp_url" -o "$assets_tmp" 2>/dev/null && \
 	   grep -q '/releases/download/' "$assets_tmp" 2>/dev/null; then
 		ucode -e '
 			let fs = require("fs");
@@ -598,8 +604,13 @@ fetch_release_info() {
 
 	rc=1
 	# The releases HTML page is the sole metadata source: neither the cached
-	# Atom feed nor api.github.com is used.
-	for prefix in $(top_sources); do
+	# Atom feed nor api.github.com is used. CDN proxies often redirect the
+	# releases page to their own landing page, so try direct GitHub too when
+	# no CDN served a real release page.
+	for prefix in $(top_sources) direct; do
+		if [ "$prefix" = "direct" ] && [ "$rc" -eq 0 ]; then
+			break
+		fi
 		if fetch_via_page "$target_tag" "$arch" "$prefix" "$page_tmp" "$assets_tmp"; then
 			rc=0
 			log_task "release metadata resolved via ${prefix} (tag ${target_tag:-latest})"
