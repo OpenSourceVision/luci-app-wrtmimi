@@ -509,7 +509,7 @@ msgstr ""
 msgid "About"
 msgstr ""
 
-msgid "About WrtMiMi"
+msgid "WrtMiMi"
 msgstr ""
 
 msgid "Version"

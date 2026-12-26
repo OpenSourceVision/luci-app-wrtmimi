@@ -179,7 +179,7 @@ return view.extend({
 		}, _('Update Now'));
 
 		var card = E('div', { 'class': 'wrtmimi-card wrtmimi-about-card' }, [
-			makeHead(_('About WrtMiMi'), this.badgeEl),
+			makeHead(_('WrtMiMi'), this.badgeEl),
 			E('div', { 'class': 'wrtmimi-kv-list' }, [
 				makeRow(_('Project Homepage'), link),
 				makeRow(_('Local Version'), this.localValEl),
