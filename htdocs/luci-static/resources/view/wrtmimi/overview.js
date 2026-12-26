@@ -985,7 +985,7 @@ return view.extend({
 		}
 
 		var portParts = [];
-		if (sum.clash_port) portParts.push('Panel ' + sum.clash_port);
+		if (sum.clash_port) portParts.push(String(sum.clash_port));
 
 		/* The listeners that open a port are what a client connects to, so
 		 * each is its own entry, labelled by what it serves rather than by how
