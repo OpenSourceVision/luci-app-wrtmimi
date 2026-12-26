@@ -4,7 +4,6 @@
 'require ui';
 
 var callListProfiles = rpc.declare({ object: 'luci.wrtmimi', method: 'list_profiles' });
-var callGetProfileContent = rpc.declare({ object: 'luci.wrtmimi', method: 'get_profile_content', params: ['id'] });
 var callSaveProfile = rpc.declare({ object: 'luci.wrtmimi', method: 'save_profile', params: ['id', 'name', 'type', 'url', 'content'] });
 var callDeleteProfile = rpc.declare({ object: 'luci.wrtmimi', method: 'delete_profile', params: ['id'] });
 var callActivateProfile = rpc.declare({ object: 'luci.wrtmimi', method: 'activate_profile', params: ['id'] });
@@ -122,10 +121,10 @@ return view.extend({
 		return dlg;
 	},
 
-	openProfileModal: function(mode, existing) {
+	openProfileModal: function(mode) {
 		var self = this, isSub = mode === 'subscription';
-		var nameInput = E('input', { 'id': 'wrtmimi-profile-name', 'type': 'text', 'class': 'cbi-input-text', 'placeholder': _('Profile Name'), 'value': existing ? existing.name : '' });
-		var urlInput = E('input', { 'id': 'wrtmimi-profile-url', 'type': 'url', 'class': 'cbi-input-text', 'placeholder': 'https://example.com/clash.yaml', 'value': existing ? (existing.url || '') : '' });
+		var nameInput = E('input', { 'id': 'wrtmimi-profile-name', 'type': 'text', 'class': 'cbi-input-text', 'placeholder': _('Profile Name') });
+		var urlInput = E('input', { 'id': 'wrtmimi-profile-url', 'type': 'url', 'class': 'cbi-input-text', 'placeholder': 'https://example.com/clash.yaml' });
 				var textArea = E('textarea', { 'id': 'wrtmimi-profile-content', 'class': 'cbi-input-textarea', 'placeholder': 'mixed-port: 7890\ntun:\n  enable: true\nproxies: []\nrules: []' });
 		/* Uploads are matched by profile name - the file picker takes it from the
 		 * uploaded file name - so re-uploading the same file must not quietly
@@ -136,7 +135,6 @@ return view.extend({
 			var list = self.profileList || [];
 			for (var i = 0; i < list.length; i++) {
 				var p = list[i];
-				if (existing && p.id === existing.id) continue;
 				if ((p.name || '').trim().toLowerCase() === key) return p;
 			}
 			return null;
@@ -144,7 +142,6 @@ return view.extend({
 
 		var dupNote = E('div', { 'class': 'cbi-value-description', 'hidden': true });
 		var updateDupNote = function() {
-			if (existing) { dupNote.hidden = true; return; }
 			var dup = findConflict(nameInput.value);
 			dupNote.hidden = !dup;
 			dupNote.textContent = dup
@@ -178,8 +175,7 @@ return view.extend({
 				? makeField(_('Subscription URL'), urlInput, urlInput.id)
 				: makeField(_('Upload YAML'), fileInput, fileInput.id)
 		];
-		var hasYamlContent = !isSub || !!existing;
-		if (hasYamlContent) {
+		if (!isSub) {
 			body.push(E('div', { 'class': 'wrtmimi-field' }, [
 				E('label', { 'class': 'wrtmimi-field-label', 'for': textArea.id }, _('YAML Content')),
 				E('div', { 'class': 'wrtmimi-field-control' }, [
@@ -188,7 +184,6 @@ return view.extend({
 			]));
 		}
 		body.push(error, conflict);
-		if (existing && existing.exists) callGetProfileContent(existing.id).then(function(res) { if (res && res.ok) textArea.value = res.content || ''; });
 
 		var collect = function() {
 			error.hidden = true;
@@ -209,7 +204,7 @@ return view.extend({
 				ui.hideModal();
 				/* A subscription is always (re)fetched: on overwrite the URL may
 				 * have changed, leaving stale content behind otherwise. */
-				if (isSub && !existing) {
+				if (isSub) {
 					self.setStatusMsg(_('Fetching "%s"...').format(data.name), false);
 					callUpdateSubscription(res.id).then(function(result) {
 						self.setStatusMsg(result && result.ok ? '' : _('Fetch failed: %s').format((result && result.error) || 'unknown'), !(result && result.ok));
@@ -236,24 +231,22 @@ return view.extend({
 		var saveBtn = E('button', { 'type': 'button', 'class': 'cbi-button cbi-button-positive', 'click': function() {
 			var data = collect();
 			if (!data) return;
-			if (!existing) {
-				var dup = findConflict(data.name);
-				if (dup) {
-					if (dup.type !== mode) {
-						showError(_('A profile named "%s" already exists with a different type. Please choose another name.').format(dup.name));
-						return;
-					}
-					askOverwrite(dup);
+			var dup = findConflict(data.name);
+			if (dup) {
+				if (dup.type !== mode) {
+					showError(_('A profile named "%s" already exists with a different type. Please choose another name.').format(dup.name));
 					return;
 				}
+				askOverwrite(dup);
+				return;
 			}
-			doSave(existing ? existing.id : '', false);
-		} }, isSub && !existing ? _('Save & Fetch') : _('Save'));
+			doSave('', false);
+		} }, isSub ? _('Save & Fetch') : _('Save'));
 		body.push(E('div', { 'class': 'wrtmimi-modal-actions' }, [
 			E('button', { 'type': 'button', 'class': 'cbi-button', 'click': ui.hideModal }, _('Cancel')),
 			saveBtn
 		]));
-		self.showDialog(existing ? _('Edit Profile: %s').format(existing.name) : (isSub ? _('Add Subscription') : _('Add Local YAML')), [
+		self.showDialog(isSub ? _('Add Subscription') : _('Add Local YAML'), [
 			E('div', { 'class': 'cbi-map wrtmimi-modal' }, body)
 		]);
 	},
@@ -315,7 +308,7 @@ return view.extend({
 				'title': p.active ? _('Activate another profile before deleting the active one.') : null,
 				'click': function() { self.handleDelete(p, delBtn); }
 			}, _('Delete'));
-			actions.push(E('button', { 'type': 'button', 'class': 'cbi-button', 'click': function() { self.openProfileModal(p.type, p); } }, _('Edit')), delBtn);
+			actions.push(delBtn);
 			self.tbodyEl.appendChild(E('tr', {}, [
 				E('td', {}, [E('strong', {}, p.name || '-'), p.url ? E('div', { 'class': 'wrtmimi-sub-url' }, p.url) : '']),
 				E('td', {}, p.type === 'subscription' ? _('Subscription') : _('Local')),
@@ -383,8 +376,8 @@ return view.extend({
 		return E('div', { 'class': 'cbi-map wrtmimi-profiles-page', 'data-wrtmimi-scheme': themeScheme() }, [
 			E('div', { 'class': 'wrtmimi-page-head' }, [
 				E('div', { 'class': 'wrtmimi-toolbar' }, [
-					E('button', { 'type': 'button', 'class': 'cbi-button cbi-button-positive', 'click': function() { self.openProfileModal('local', null); } }, _('Upload YAML')),
-					E('button', { 'type': 'button', 'class': 'cbi-button cbi-button-action', 'click': function() { self.openProfileModal('subscription', null); } }, _('Add Subscription')),
+					E('button', { 'type': 'button', 'class': 'cbi-button cbi-button-positive', 'click': function() { self.openProfileModal('local'); } }, _('Upload YAML')),
+					E('button', { 'type': 'button', 'class': 'cbi-button cbi-button-action', 'click': function() { self.openProfileModal('subscription'); } }, _('Add Subscription')),
 					E('button', { 'type': 'button', 'class': 'cbi-button cbi-button-apply', 'click': function() { self.handleUpdateSub('__all__', _('All')); } }, _('Update All'))
 				])
 			]),

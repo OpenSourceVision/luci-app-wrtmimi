@@ -225,9 +225,6 @@ msgstr "YAML 内容"
 msgid "Add Local YAML"
 msgstr "添加本地配置"
 
-msgid "Edit Profile: %s"
-msgstr "编辑配置：%s"
-
 msgid "No profiles yet."
 msgstr "暂无配置，请上传 YAML 或添加订阅。"
 
