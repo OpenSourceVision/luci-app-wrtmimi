@@ -443,3 +443,48 @@ msgstr "eBPF 挂载失败（状态：%s）"
 
 msgid "eBPF waiting for interfaces/paths (%s)"
 msgstr "eBPF 等待接口/路径（%s）"
+
+msgid "Editor"
+msgstr "编辑"
+
+msgid "Profiles"
+msgstr "配置文件"
+
+msgid "Rule Providers"
+msgstr "规则提供者"
+
+msgid "Proxy Providers"
+msgstr "代理提供者"
+
+msgid "No editable files"
+msgstr "没有可编辑的文件"
+
+msgid "Unsaved"
+msgstr "未保存"
+
+msgid "Reload"
+msgstr "重新加载"
+
+msgid "Saving..."
+msgstr "保存中..."
+
+msgid "Saved."
+msgstr "已保存。"
+
+msgid "Saved, service reloaded."
+msgstr "已保存，服务已重载。"
+
+msgid "unknown"
+msgstr "未知"
+
+msgid "Failed to load: %s"
+msgstr "加载失败：%s"
+
+msgid "Unsaved changes will be lost if you switch files. Continue?"
+msgstr "切换文件会丢失未保存的修改，是否继续？"
+
+msgid "Reload the file from disk and discard your changes?"
+msgstr "从磁盘重新加载并丢弃当前修改？"
+
+msgid "No editable files yet. Add a profile on the Subscriptions page first."
+msgstr "还没有可编辑的文件，请先在“订阅”页添加配置。"

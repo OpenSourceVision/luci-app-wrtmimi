@@ -442,3 +442,48 @@ msgstr ""
 
 msgid "WrtMiMi"
 msgstr ""
+
+msgid "Editor"
+msgstr ""
+
+msgid "Profiles"
+msgstr ""
+
+msgid "Rule Providers"
+msgstr ""
+
+msgid "Proxy Providers"
+msgstr ""
+
+msgid "No editable files"
+msgstr ""
+
+msgid "Unsaved"
+msgstr ""
+
+msgid "Reload"
+msgstr ""
+
+msgid "Saving..."
+msgstr ""
+
+msgid "Saved."
+msgstr ""
+
+msgid "Saved, service reloaded."
+msgstr ""
+
+msgid "unknown"
+msgstr ""
+
+msgid "Failed to load: %s"
+msgstr ""
+
+msgid "Unsaved changes will be lost if you switch files. Continue?"
+msgstr ""
+
+msgid "Reload the file from disk and discard your changes?"
+msgstr ""
+
+msgid "No editable files yet. Add a profile on the Subscriptions page first."
+msgstr ""

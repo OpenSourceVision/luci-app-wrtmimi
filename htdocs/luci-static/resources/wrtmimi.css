@@ -19,7 +19,7 @@
  * the root font size and a rem-based layout would silently follow them.
  */
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-dialog) {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-dialog) {
 	/* Light is the default: most LuCI themes are light, and it is also the right
 	 * answer when the OS is dark but the shell is not. The dialog is in this
 	 * selector, its .wrtmimi-modal wrapper deliberately is not — the wrapper sits
@@ -80,7 +80,7 @@
  * exactly how Argon's own "auto" mode works. The :not() guard lets the explicit
  * marker below win when a theme forces light while the OS prefers dark. */
 @media (prefers-color-scheme: dark) {
-	:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-dialog):not([data-wrtmimi-scheme='light']) {
+	:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-dialog):not([data-wrtmimi-scheme='light']) {
 		--wrtmimi-bg: #1e1e1e;
 		--wrtmimi-surface: #252526;
 		--wrtmimi-surface-strong: #2f2f31;
@@ -108,7 +108,7 @@
 /* Dark, part two: the views stamp the measured mode on the page root and on the
  * dialog, so a theme that forces dark (Argon `mode=dark`, its own toggle) is
  * matched even when the OS still reports light. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-dialog)[data-wrtmimi-scheme='dark'] {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-dialog)[data-wrtmimi-scheme='dark'] {
 	--wrtmimi-bg: #1e1e1e;
 	--wrtmimi-surface: #252526;
 	--wrtmimi-surface-strong: #2f2f31;
@@ -133,16 +133,16 @@
 }
 
 /* Themes ship their own box model; keep ours authoritative inside the scope. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-dialog) *,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-dialog) *::before,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-dialog) *::after {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-dialog) *,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-dialog) *::before,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-dialog) *::after {
 	box-sizing: border-box;
 }
 
 /* The plugin sits on its own painted panel, so the theme never shows through
  * the gaps between cards — in light mode that panel is Argon's #f4f5f7 rather
  * than the theme's own page colour. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) {
 	margin: 0;
 	padding: 14px;
 	border-radius: var(--wrtmimi-radius);
@@ -154,7 +154,7 @@
 /* Anything below that a theme also styles is answered here with the same
  * element-plus-scope weight, so our values win without id-level specificity. */
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) :is(h1, h2, h4, h5, h6) {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) :is(h1, h2, h4, h5, h6) {
 	margin: 0 0 10px;
 	color: var(--wrtmimi-text);
 	font-family: var(--wrtmimi-font);
@@ -166,36 +166,36 @@
 	text-transform: none;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) :is(p, dl, ul, ol) {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) :is(p, dl, ul, ol) {
 	margin: 0 0 8px;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) :is(ul, ol) {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) :is(ul, ol) {
 	padding-left: 18px;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) li {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) li {
 	margin: 2px 0;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) :is(strong, b) {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) :is(strong, b) {
 	font-weight: 600;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) a {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) a {
 	color: var(--wrtmimi-accent);
 	text-decoration: none;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) a:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) a:hover {
 	text-decoration: underline;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) :is(code, kbd, samp, pre) {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) :is(code, kbd, samp, pre) {
 	font-family: var(--wrtmimi-font-mono);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) code {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) code {
 	padding: 1px 5px;
 	border: 1px solid var(--wrtmimi-line-soft);
 	border-radius: 4px;
@@ -203,7 +203,7 @@
 	font-size: 12.5px;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) pre {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) pre {
 	overflow: auto;
 	padding: 10px 12px;
 	border: 1px solid var(--wrtmimi-line-soft);
@@ -211,27 +211,27 @@
 	background: var(--wrtmimi-surface-strong);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) hr {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) hr {
 	height: 0;
 	margin: 12px 0;
 	border: 0;
 	border-top: 1px solid var(--wrtmimi-line-soft);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) img {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) img {
 	max-width: 100%;
 	height: auto;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) label {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) label {
 	font-weight: 400;
 }
 
 /* Native controls: themes give text fields their own border, radius, inner
  * shadow and focus glow, which is exactly what made the pages look different
  * from one theme to the next. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) input:not([type='checkbox']):not([type='range']):not([type='file']):not([type='color']),
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) textarea {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) input:not([type='checkbox']):not([type='range']):not([type='file']):not([type='color']),
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) textarea {
 	max-width: 100%;
 	padding: 7px 10px;
 	border: 1px solid var(--wrtmimi-line);
@@ -247,7 +247,7 @@
 	line-height: 1.4;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) select {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) select {
 	max-width: 100%;
 	padding: 7px 10px;
 	border: 1px solid var(--wrtmimi-line);
@@ -265,7 +265,7 @@
  * page paints its own dark box those pseudo-elements show through as a white
  * tile with a foreign grey tick. The box is drawn on the input itself and the
  * tick is an inline SVG, so nothing is left for the theme to fill in. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) input[type='checkbox'] {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) input[type='checkbox'] {
 	position: relative;
 	display: inline-block;
 	flex: 0 0 auto;
@@ -287,8 +287,8 @@
 	transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) input[type='checkbox']::before,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) input[type='checkbox']::after {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) input[type='checkbox']::before,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) input[type='checkbox']::after {
 	content: none;
 	background: none;
 	border: 0;
@@ -297,28 +297,28 @@
 	mask: none;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) input[type='checkbox']:checked {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) input[type='checkbox']:checked {
 	border-color: var(--wrtmimi-accent-solid);
 	background-color: var(--wrtmimi-accent-solid);
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.6 6.3 11.7 12.8 4.6' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) input[type='checkbox']:disabled {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) input[type='checkbox']:disabled {
 	cursor: not-allowed;
 	opacity: 0.55;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) option {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) option {
 	background: var(--wrtmimi-surface);
 	color: var(--wrtmimi-text);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) ::placeholder {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) ::placeholder {
 	color: var(--wrtmimi-muted);
 	opacity: 1;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) :is(input, select, textarea):focus {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) :is(input, select, textarea):focus {
 	border-color: var(--wrtmimi-accent);
 	outline: 2px solid var(--wrtmimi-focus);
 	outline-offset: 0;
@@ -327,7 +327,7 @@
 
 /* The last column holds right-aligned actions, so its caption lines up with
  * them instead of floating at the left edge of a wide empty cell. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-table thead th:last-child {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-table thead th:last-child {
 	text-align: right;
 }
 
@@ -373,7 +373,7 @@
 
 .wrtmimi-card-head h3,
 .wrtmimi-card > h3,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section > h3 {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section > h3 {
 	display: flex;
 	flex: 0 1 auto;
 	align-items: center;
@@ -397,7 +397,7 @@
 
 .wrtmimi-card-head h3::before,
 .wrtmimi-card > h3::before,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section > h3::before {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section > h3::before {
 	content: '';
 	flex: 0 0 auto;
 	width: 3px;
@@ -594,7 +594,7 @@
  * them need !important because the themes pin the cbi-button modifiers with
  * !important themselves. Palette: slate = secondary, blue = primary, red =
  * destructive, amber = caution, green = start. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -622,55 +622,55 @@
 	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button:hover {
 	border-color: var(--wrtmimi-btn-neutral-hover) !important;
 	background: var(--wrtmimi-btn-neutral-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button-positive {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button-positive {
 	border-color: var(--wrtmimi-accent-solid) !important;
 	background: var(--wrtmimi-accent-solid) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button-positive:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button-positive:hover {
 	border-color: var(--wrtmimi-accent-solid-hover) !important;
 	background: var(--wrtmimi-accent-solid-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button-negative {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button-negative {
 	border-color: var(--wrtmimi-btn-danger) !important;
 	background: var(--wrtmimi-btn-danger) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button-negative:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button-negative:hover {
 	border-color: var(--wrtmimi-btn-danger-hover) !important;
 	background: var(--wrtmimi-btn-danger-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button-apply {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button-apply {
 	border-color: var(--wrtmimi-accent-solid) !important;
 	background: var(--wrtmimi-accent-solid) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button-apply:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button-apply:hover {
 	border-color: var(--wrtmimi-accent-solid-hover) !important;
 	background: var(--wrtmimi-accent-solid-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button-action {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button-action {
 	border-color: var(--wrtmimi-accent-solid) !important;
 	background: var(--wrtmimi-accent-solid) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button-action:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button-action:hover {
 	border-color: var(--wrtmimi-accent-solid-hover) !important;
 	background: var(--wrtmimi-accent-solid-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
@@ -680,26 +680,26 @@
  * modifiers (argon pins positive/negative/action with !important), so these
  * semantic classes match that weight: green = start, red = stop / destructive,
  * amber = restart / caution, blue = open panel, slate = refresh/query. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-panel {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-panel {
 	border-color: var(--wrtmimi-accent-solid) !important;
 	background: var(--wrtmimi-accent-solid) !important;
 	color: var(--wrtmimi-on-solid) !important;
 	text-decoration: none !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-panel:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-panel:hover {
 	border-color: var(--wrtmimi-accent-solid-hover) !important;
 	background: var(--wrtmimi-accent-solid-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-check {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-check {
 	border-color: var(--wrtmimi-btn-success) !important;
 	background: var(--wrtmimi-btn-success) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-check:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-check:hover {
 	border-color: var(--wrtmimi-btn-success-hover) !important;
 	background: var(--wrtmimi-btn-success-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
@@ -707,58 +707,58 @@
 
 /* Doubling the class raises specificity above the theme's own pinned
  * cbi-button rules without depending on any of their modifiers. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-start.wrtmimi-btn-start {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-start.wrtmimi-btn-start {
 	border-color: var(--wrtmimi-btn-success) !important;
 	background: var(--wrtmimi-btn-success) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-start.wrtmimi-btn-start:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-start.wrtmimi-btn-start:hover {
 	border-color: var(--wrtmimi-btn-success-hover) !important;
 	background: var(--wrtmimi-btn-success-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-stop {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-stop {
 	border-color: var(--wrtmimi-btn-danger) !important;
 	background: var(--wrtmimi-btn-danger) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-stop:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-stop:hover {
 	border-color: var(--wrtmimi-btn-danger-hover) !important;
 	background: var(--wrtmimi-btn-danger-hover) !important;
 	color: var(--wrtmimi-on-solid) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-restart.wrtmimi-btn-restart {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-restart.wrtmimi-btn-restart {
 	border-color: var(--wrtmimi-btn-warning) !important;
 	background: var(--wrtmimi-btn-warning) !important;
 	color: var(--wrtmimi-btn-warning-ink) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-restart.wrtmimi-btn-restart:hover {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-restart.wrtmimi-btn-restart:hover {
 	border-color: var(--wrtmimi-btn-warning-hover) !important;
 	background: var(--wrtmimi-btn-warning-hover) !important;
 	color: var(--wrtmimi-btn-warning-ink) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-caution {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-caution {
 	border-color: var(--wrtmimi-btn-caution) !important;
 	background: var(--wrtmimi-btn-caution) !important;
 	color: var(--wrtmimi-btn-warning-ink) !important;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button:disabled,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button[disabled] {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button:disabled,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button[disabled] {
 	opacity: 0.55;
 	cursor: not-allowed;
 }
 
 /* A disabled "open panel" still has to read as a button: grey it out instead of
  * fading the whole control into the page background. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-panel:disabled,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .wrtmimi-btn-panel[disabled] {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-panel:disabled,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .wrtmimi-btn-panel[disabled] {
 	border-color: var(--wrtmimi-btn-muted) !important;
 	background: var(--wrtmimi-btn-muted) !important;
 	color: var(--wrtmimi-on-solid) !important;
@@ -766,7 +766,7 @@
 	cursor: not-allowed;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button:focus-visible {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button:focus-visible {
 	outline: 2px solid var(--wrtmimi-focus);
 	outline-offset: 1px;
 }
@@ -818,13 +818,13 @@
 
 /* Busy buttons keep their label and therefore their width; the inset ring is
  * the only thing that changes. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) .cbi-button.is-busy {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) .cbi-button.is-busy {
 	box-shadow: inset 0 0 0 2px var(--wrtmimi-ring);
 }
 
 /* ---------- Sections, tables and rows ---------- */
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section {
 	margin: 0 0 16px;
 	padding: 15px 17.5px 13.5px;
 	border: 1px solid var(--wrtmimi-line-soft);
@@ -832,40 +832,40 @@
 	background: var(--wrtmimi-surface);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section.cbi-section-table {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section.cbi-section-table {
 	padding: 6.5px 9px;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-node,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-node-tabbed {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-node,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-node-tabbed {
 	padding: 0;
 	border: 0;
 	background: none;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-value {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-value {
 	margin: 0;
 	padding: 9.5px 0;
 	border: 0;
 	border-top: 1px solid var(--wrtmimi-line-soft);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-value:first-child {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-value:first-child {
 	border-top: 0;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-value-title {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-value-title {
 	color: var(--wrtmimi-muted);
 	font-size: 13.5px;
 	font-weight: 500;
 	text-align: left;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-value-field {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-value-field {
 	min-width: 0;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-value-description {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-value-description {
 	color: var(--wrtmimi-muted);
 	font-size: 12.5px;
 	margin-top: 5px;
@@ -875,13 +875,13 @@
 	overflow-x: auto;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-table {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-table {
 	width: 100%;
 	border-collapse: collapse;
 	background: none;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-table thead th {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-table thead th {
 	padding: 9px 11px;
 	border: 0;
 	border-bottom: 1px solid var(--wrtmimi-line);
@@ -893,7 +893,7 @@
 	white-space: nowrap;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-table tbody td {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-table tbody td {
 	padding: 11px;
 	border: 0;
 	border-bottom: 1px solid var(--wrtmimi-line-soft);
@@ -903,20 +903,20 @@
 	white-space: nowrap;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-table tbody td:first-child {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-table tbody td:first-child {
 	min-width: 176px;
 	white-space: normal;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-table tbody tr:last-child td {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-table tbody tr:last-child td {
 	border-bottom: 0;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-table tbody tr:hover td {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-table tbody tr:hover td {
 	background: var(--wrtmimi-surface-strong);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .cbi-section-table tbody em {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .cbi-section-table tbody em {
 	color: var(--wrtmimi-muted);
 	font-style: normal;
 }
@@ -963,11 +963,11 @@
 
 /* ---------- Form controls ---------- */
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) input.cbi-input-text,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) input[type='time'],
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) input[type='url'],
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) select.cbi-input-select,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) textarea.cbi-input-textarea {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) input.cbi-input-text,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) input[type='time'],
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) input[type='url'],
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) select.cbi-input-select,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) textarea.cbi-input-textarea {
 	max-width: 100%;
 	padding: 6.5px 9.5px;
 	border: 1px solid var(--wrtmimi-line);
@@ -978,18 +978,18 @@
 	box-shadow: none;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) input[type='checkbox'] {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) input[type='checkbox'] {
 	accent-color: var(--wrtmimi-accent);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) :is(input, select, textarea):focus {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) :is(input, select, textarea):focus {
 	border-color: var(--wrtmimi-accent);
 	outline: 2px solid var(--wrtmimi-focus);
 	outline-offset: 0;
 	box-shadow: none;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) progress {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) progress {
 	width: 100%;
 	height: 6.5px;
 	border: 0;
@@ -998,24 +998,24 @@
 	overflow: hidden;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) progress::-webkit-progress-bar {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) progress::-webkit-progress-bar {
 	border-radius: 999px;
 	background: var(--wrtmimi-surface-strong);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) progress::-webkit-progress-value {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) progress::-webkit-progress-value {
 	border-radius: 999px;
 	background: var(--wrtmimi-accent);
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) progress::-moz-progress-bar {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) progress::-moz-progress-bar {
 	border-radius: 999px;
 	background: var(--wrtmimi-accent);
 }
 
 /* ---------- Notifications and log view ---------- */
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .alert-message {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .alert-message {
 	margin: 3px 0 13.5px;
 	padding: 9.5px 13px;
 	border: 1px solid var(--wrtmimi-line-soft);
@@ -1025,7 +1025,7 @@
 	font-size: 13.5px;
 }
 
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .alert-message.error {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .alert-message.error {
 	border-left-color: var(--wrtmimi-danger);
 	color: var(--wrtmimi-danger);
 }
@@ -1057,9 +1057,74 @@
 	resize: vertical;
 }
 
+/* ---------- Editor page ---------- */
+
+.wrtmimi-editor-page .wrtmimi-editor-select {
+	min-width: 240px;
+	max-width: 100%;
+}
+
+.wrtmimi-editor-shell {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.wrtmimi-editor-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 20px;
+	color: var(--wrtmimi-muted);
+	font-size: 12.5px;
+}
+
+.wrtmimi-editor-meta-text {
+	font-family: var(--wrtmimi-font-mono);
+	overflow-wrap: anywhere;
+}
+
+.wrtmimi-editor-dirty {
+	flex: 0 0 auto;
+	padding: 1px 8px;
+	border: 1px solid color-mix(in srgb, var(--wrtmimi-warning) 45%, transparent);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--wrtmimi-warning) 12%, transparent);
+	color: var(--wrtmimi-warning);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.6;
+}
+
+.wrtmimi-editor-page #wrtmimi-editor-text {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 440px;
+	height: calc(100vh - 330px);
+	padding: 12px 13.5px;
+	border: 1px solid var(--wrtmimi-line);
+	border-radius: var(--wrtmimi-radius-sm);
+	background: var(--wrtmimi-surface-strong);
+	color: inherit;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 13px;
+	line-height: 1.55;
+	tab-size: 2;
+	white-space: pre;
+	overflow: auto;
+	resize: vertical;
+}
+
+.wrtmimi-editor-page #wrtmimi-editor-text:disabled {
+	opacity: 0.65;
+	cursor: not-allowed;
+}
+
 /* LuCI often keeps a white table background in light themes. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) .table,
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page) table {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) .table,
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page) table {
 	background: none;
 }
 
@@ -1347,7 +1412,7 @@
 }
 
 /* `hidden` must win over the display rules above. */
-:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-modal) [hidden] {
+:is(.wrtmimi-overview-page, .wrtmimi-profiles-page, .wrtmimi-log-page, .wrtmimi-editor-page, .wrtmimi-modal) [hidden] {
 	display: none !important;
 }
 

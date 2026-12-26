@@ -13,7 +13,7 @@ var callSaveSubSettings = rpc.declare({ object: 'luci.wrtmimi', method: 'save_su
 
 /* Same value as CSS_VERSION in overview.js: the three views share one
  * stylesheet, and a stale cached copy is the usual cause of a half-styled page. */
-var CSS_VERSION = '20';
+var CSS_VERSION = '21';
 
 function loadStylesheet() {
 	if (document.getElementById('wrtmimi-theme-style')) return;

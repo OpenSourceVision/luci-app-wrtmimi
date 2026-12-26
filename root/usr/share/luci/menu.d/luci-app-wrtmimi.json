@@ -26,9 +26,17 @@
 			"path": "wrtmimi/profiles"
 		}
 	},
+	"admin/services/wrtmimi/editor": {
+		"title": "Editor",
+		"order": 3,
+		"action": {
+			"type": "view",
+			"path": "wrtmimi/editor"
+		}
+	},
 	"admin/services/wrtmimi/log": {
 		"title": "Logs",
-		"order": 3,
+		"order": 4,
 		"action": {
 			"type": "view",
 			"path": "wrtmimi/log"

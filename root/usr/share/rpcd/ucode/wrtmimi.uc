@@ -6,6 +6,8 @@ let ubus = require('ubus').connect();
 let yaml = require('wrtmimi_yaml');
 
 const PROFILES_DIR = '/etc/wrtmimi/profiles';
+const PROVIDERS_DIR = '/etc/wrtmimi/providers';
+const RULES_DIR = '/etc/wrtmimi/rules';
 const ACTIVE_CONF = '/etc/wrtmimi/active.yaml';
 /* Shared with core-manager.sh: set when a running service is stopped by a
  * core uninstall, consumed after the next successful install. A plain file,
@@ -355,6 +357,127 @@ function activeSummaryOf(cursor) {
 	}
 
 	return null;
+}
+
+/* ---------- file editor ---------- */
+
+/*
+ * mihomo -t prints structured log lines ("time=... level=error msg=...")
+ * followed by a generic failure line; the UI only wants the actual reason.
+ */
+function coreErrorText(out) {
+	let msgs = [];
+	for (let line in split(out || '', '\n')) {
+		line = trim(line);
+		if (line == '' || index(line, 'test failed') >= 0) continue;
+		let m = match(line, /msg="(.*)"/);
+		if (m && index(line, 'level=error') >= 0) push(msgs, m[1]);
+		else if (index(line, 'level=info') < 0 && index(line, 'level=warning') < 0) push(msgs, line);
+	}
+	if (length(msgs) == 0) return trim(out || '');
+	return join('\n', msgs);
+}
+
+/*
+ * The editor page works on opaque keys ("profile:<id>", "rule:<file>",
+ * "provider:<file>") instead of paths: rpcd runs as root, so the browser never
+ * gets to name a file, only to pick one that was listed for it.
+ */
+const EDITABLE_EXT = [ '.yaml', '.yml', '.txt', '.list' ];
+const EDIT_TMP = '/tmp/wrtmimi_edit_check.yaml';
+
+function validFileName(name) {
+	return type(name) == 'string' && match(name, /^[a-zA-Z0-9_.-]{1,128}$/) != null
+		&& substr(name, 0, 1) != '.' && index(name, '..') < 0;
+}
+
+function isEditableName(name) {
+	for (let ext in EDITABLE_EXT) {
+		if (length(name) > length(ext) && substr(name, length(name) - length(ext)) == ext) return true;
+	}
+	return false;
+}
+
+function editDirOf(kind) {
+	if (kind == 'profile') return PROFILES_DIR;
+	if (kind == 'rule') return RULES_DIR;
+	if (kind == 'provider') return PROVIDERS_DIR;
+	return null;
+}
+
+function resolveEditTarget(key) {
+	if (type(key) != 'string') return null;
+	let i = index(key, ':');
+	if (i <= 0) return null;
+	let kind = substr(key, 0, i);
+	let name = substr(key, i + 1);
+
+	if (kind == 'profile') {
+		if (!validId(name)) return null;
+		let cursor = uci.cursor();
+		if (cursor.get('wrtmimi', name) == null) return null;
+		return { kind: kind, name: name, path: sprintf('%s/%s.yaml', PROFILES_DIR, name) };
+	}
+	if (kind == 'rule' || kind == 'provider') {
+		if (!validFileName(name) || !isEditableName(name)) return null;
+		return { kind: kind, name: name, path: sprintf('%s/%s', editDirOf(kind), name) };
+	}
+	return null;
+}
+
+function editDirEntries(dir, kind) {
+	let out = [];
+	if (!fs.stat(dir)) return out;
+	let names = fs.lsdir(dir) || [];
+	sort(names);
+	for (let n in names) {
+		if (!validFileName(n) || !isEditableName(n)) continue;
+		let p = sprintf('%s/%s', dir, n);
+		let st = fs.stat(p);
+		if (!st) continue;
+		push(out, {
+			key: kind + ':' + n,
+			kind: kind,
+			name: n,
+			label: n,
+			size: st.size,
+			exists: true,
+			active: false,
+			type: '',
+			updated_at: ''
+		});
+	}
+	return out;
+}
+
+function editFileList() {
+	let cursor = uci.cursor();
+	let activeId = getMainOpt(cursor, 'active_profile', '');
+	let all = [];
+
+	cursor.foreach('wrtmimi', 'profile', (s) => {
+		let id = s['.name'];
+		let st = fs.stat(sprintf('%s/%s.yaml', PROFILES_DIR, id));
+		push(all, {
+			key: 'profile:' + id,
+			kind: 'profile',
+			name: id,
+			label: s.name || id,
+			type: s.type || 'local',
+			active: id == activeId,
+			size: st ? st.size : 0,
+			exists: st != null,
+			updated_at: s.updated_at || ''
+		});
+	});
+
+	let out = [];
+	/* The active profile is what people open the editor for, so it leads. */
+	for (let f in all) if (f.active) push(out, f);
+	for (let f in all) if (!f.active) push(out, f);
+	for (let f in editDirEntries(RULES_DIR, 'rule')) push(out, f);
+	for (let f in editDirEntries(PROVIDERS_DIR, 'provider')) push(out, f);
+	return { active_profile: activeId, files: out };
 }
 
 /* ---------- background release checks ---------- */
@@ -770,6 +893,118 @@ return {
 					parsed.reloaded = true;
 				}
 				return parsed;
+			}
+		},
+
+		list_edit_files: {
+			call: function() {
+				let list = editFileList();
+				return {
+					ok: true,
+					active_profile: list.active_profile,
+					files: list.files
+				};
+			}
+		},
+
+		read_edit_file: {
+			args: { key: '' },
+			call: function(req) {
+				let target = resolveEditTarget(req.args.key);
+				if (!target) return { ok: false, error: 'Invalid file key' };
+				let content = fs.readfile(target.path);
+				if (content === null) return { ok: false, error: 'File not found' };
+				let st = fs.stat(target.path);
+				return {
+					ok: true,
+					key: req.args.key,
+					kind: target.kind,
+					name: target.name,
+					content: content,
+					size: st ? st.size : 0
+				};
+			}
+		},
+
+		write_edit_file: {
+			args: { key: '', content: '' },
+			call: function(req) {
+				let target = resolveEditTarget(req.args.key);
+				if (!target) return { ok: false, error: 'Invalid file key' };
+				if (type(req.args.content) != 'string') return { ok: false, error: 'Invalid content' };
+
+				let content = req.args.content;
+
+				if (target.kind == 'profile') {
+					let parsed;
+					try {
+						parsed = yaml.parse(content);
+					} catch (e) {
+						return { ok: false, error: 'Invalid YAML syntax: ' + e };
+					}
+					if (type(parsed) != 'object') {
+						return { ok: false, error: 'YAML root must be a mapping' };
+					}
+					/* The same gate as activating the profile: mihomo -t
+					 * rejects rules or providers the core cannot load, which a
+					 * bare YAML parse would happily accept. */
+					if (fs.access(CORE_PATH, 'x')) {
+						fs.writefile(EDIT_TMP, content);
+						let chk = runCmd(shellQuote(CORE_PATH) + ' -t -f ' + shellQuote(EDIT_TMP) + ' 2>&1');
+						fs.unlink(EDIT_TMP);
+						if (chk.rc != 0) {
+							let msg = coreErrorText(chk.out);
+							return { ok: false, error: msg != '' ? msg : 'mihomo config test failed' };
+						}
+					}
+				} else if (match(target.name, /\.(yaml|yml)$/)) {
+					/* Rule/proxy providers are either YAML or a plain list;
+					 * only the YAML flavours can be syntax-checked here. */
+					try {
+						yaml.parse(content);
+					} catch (e) {
+						return { ok: false, error: 'Invalid YAML syntax: ' + e };
+					}
+				}
+
+				system(['mkdir', '-p', editDirOf(target.kind)]);
+				fs.writefile(target.path, content);
+
+				let prepared = false, reloaded = false;
+
+				if (target.kind == 'profile') {
+					let cursor = uci.cursor();
+					let dr = runCmd('date "+%Y-%m-%d %H:%M:%S"');
+					cursor.set('wrtmimi', target.name, 'updated_at', trim(dr.out || ''));
+					cursor.commit('wrtmimi');
+
+					if (getMainOpt(cursor, 'active_profile', '') == target.name) {
+						let prep = runCmd('/usr/libexec/wrtmimi/sub-manager.uc prepare ' + shellQuote(target.name));
+						if (prep.rc != 0) {
+							let err = prep.out;
+							try { err = json(prep.out).error; } catch (e) {}
+							return { ok: false, error: 'Saved, but active validation failed: ' + err };
+						}
+						prepared = true;
+						if (serviceInstance()) {
+							system(['/etc/init.d/wrtmimi', 'reload']);
+							reloaded = true;
+						}
+					}
+				} else if (serviceInstance()) {
+					/* Providers are read at startup/reload only. */
+					system(['/etc/init.d/wrtmimi', 'reload']);
+					reloaded = true;
+				}
+
+				let st = fs.stat(target.path);
+				return {
+					ok: true,
+					key: req.args.key,
+					prepared: prepared,
+					reloaded: reloaded,
+					size: st ? st.size : 0
+				};
 			}
 		},
 

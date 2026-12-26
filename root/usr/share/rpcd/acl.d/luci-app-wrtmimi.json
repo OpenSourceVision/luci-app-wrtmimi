@@ -10,6 +10,8 @@
 					"get_core_task",
 					"list_profiles",
 					"get_profile_content",
+					"list_edit_files",
+					"read_edit_file",
 					"get_logs"
 				],
 				"service": [ "list" ]
@@ -25,6 +27,7 @@
 					"set_autostart",
 					"save_core_settings",
 					"save_profile",
+					"write_edit_file",
 					"delete_profile",
 					"activate_profile",
 					"update_subscription",
