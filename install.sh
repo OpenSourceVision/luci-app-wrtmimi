@@ -109,8 +109,10 @@ speed_probe() {
 	fi
 }
 
-api="https://api.github.com/repos/${REPO}/releases/latest"
-[ -n "$TAG" ] && api="https://api.github.com/repos/${REPO}/releases/tags/${TAG}"
+# Release metadata comes only from github.com (releases.atom + expanded_assets),
+# never api.github.com: its anonymous quota is 60 requests/hour per egress IP.
+meta="https://github.com/${REPO}/releases.atom"
+[ -n "$TAG" ] && meta="https://github.com/${REPO}/releases/expanded_assets/${TAG}"
 
 tmp="/tmp/wrtmimi-install.$$"
 mkdir -p "$tmp" || die "无法创建临时目录"
@@ -120,7 +122,7 @@ trap 'rm -rf "$tmp"' EXIT INT TERM
 printf '握手探测：\n'
 ALIVE=""
 for src in $SOURCES; do
-	if probe "$(src_url "$src" "$api")"; then
+	if probe "$(src_url "$src" "$meta")"; then
 		ALIVE="$ALIVE $src"
 		printf '  可达：%s\n' "$(src_label "$src")"
 	else
@@ -129,15 +131,15 @@ for src in $SOURCES; do
 done
 [ -n "$ALIVE" ] || die "所有源握手失败，请检查网络，或用 --cdn <prefix> 指定加速前缀"
 
-# 2) 测速：对可达源各拉一次 Release 计时，最快者胜出（内容顺便复用）
+# 2) 测速：对可达源各拉一次 Release 元数据计时，最快者胜出（内容顺便复用）
 printf '测速：\n'
 BEST=""
 BEST_T=""
-BEST_JSON=""
+BEST_META=""
 _i=0
 for src in $ALIVE; do
 	_i=$((_i + 1))
-	t=$(speed_probe "$(src_url "$src" "$api")" "$tmp/rel-$_i.json") || {
+	t=$(speed_probe "$(src_url "$src" "$meta")" "$tmp/rel-$_i.meta") || {
 		printf '  %s：失败\n' "$(src_label "$src")"
 		continue
 	}
@@ -145,7 +147,7 @@ for src in $ALIVE; do
 	if [ -z "$BEST_T" ] || awk "BEGIN{exit !($t < $BEST_T)}"; then
 		BEST_T=$t
 		BEST=$src
-		BEST_JSON=$(cat "$tmp/rel-$_i.json")
+		BEST_META=$(cat "$tmp/rel-$_i.meta")
 	fi
 done
 [ -n "$BEST" ] || die "获取 Release 失败：所有源测速都失败，请检查网络"
@@ -158,11 +160,38 @@ for src in $ALIVE; do
 	DL_ORDER="$DL_ORDER $src"
 done
 
-# 3) 解析资产（GitHub 可能返回 pretty 或单行 JSON，grep -o 都能吃）
-apk_urls=$(printf '%s\n' "$BEST_JSON" | grep -o '"browser_download_url" *: *"[^"]*\.apk"' | grep -o 'https://[^"]*')
-main_url=$(printf '%s\n' "$apk_urls" | grep -E 'luci-app-wrtmimi-[0-9.]+\.apk$' | head -n 1)
-i18n_url=$(printf '%s\n' "$apk_urls" | grep -E 'luci-i18n-wrtmimi-zh-cn-[0-9.]+\.apk$' | head -n 1)
-[ -n "$main_url" ] || die "Release 中未找到主包"
+# 3) 解析 tag 与资产名，构造标准下载地址
+if [ -z "$TAG" ]; then
+	resolved_tag=$(
+		printf '%s\n' "$BEST_META" | awk '
+			/<entry>/ { in_entry = 1 }
+			in_entry && /<id>tag:github.com,2008:Repository\/[0-9]+\// {
+				line = $0
+				sub(/.*Repository\/[0-9]+\//, "", line)
+				sub(/<\/id>.*/, "", line)
+				if (line !~ /-(alpha|beta|rc|dev|test)/) { print line; exit }
+			}
+			/<\/entry>/ { in_entry = 0 }
+		'
+	)
+	[ -n "$resolved_tag" ] || die "无法从 Release 列表解析版本号"
+	assets=""
+	for src in $DL_ORDER; do
+		assets="$(fetch "$(src_url "$src" "https://github.com/${REPO}/releases/expanded_assets/${resolved_tag}")" 2>/dev/null)" && break
+	done
+	[ -n "$assets" ] || die "获取 Release 资产列表失败"
+else
+	resolved_tag="$TAG"
+	assets="$BEST_META"
+fi
+
+names=$(printf '%s\n' "$assets" | tr '"' '\n' | grep -F "/releases/download/${resolved_tag}/" | sed "s|.*/releases/download/${resolved_tag}/||")
+main_name=$(printf '%s\n' "$names" | grep -E '^luci-app-wrtmimi-[0-9.]+\.apk$' | head -n 1)
+i18n_name=$(printf '%s\n' "$names" | grep -E '^luci-i18n-wrtmimi-zh-cn-[0-9.]+\.apk$' | head -n 1)
+[ -n "$main_name" ] || die "Release 中未找到主包"
+main_url="https://github.com/${REPO}/releases/download/${resolved_tag}/${main_name}"
+i18n_url=""
+[ -z "$i18n_name" ] || i18n_url="https://github.com/${REPO}/releases/download/${resolved_tag}/${i18n_name}"
 
 # apk-tools 3 的包头是 "ADBd"（APKv3 数据段），不是 gzip tar。
 valid_apk() {

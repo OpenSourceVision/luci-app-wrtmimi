@@ -7,13 +7,13 @@
 #
 # Results go to JSON state files the UI polls. TASK_LOCK carries the pid of the
 # running instance so the RPC layer can tell a busy worker from a dead one.
-# CDN handling mirrors core-manager.sh: with acceleration on the configured
-# mirrors (cdn_list / prefix_url) are raced, with it off direct GitHub is used.
+# Release metadata comes exclusively from github.com (releases.atom +
+# expanded_assets), never api.github.com: the anonymous API quota is only 60
+# requests/hour per shared egress IP and is routinely exhausted.
 
 REPO="OpenSourceVision/luci-app-wrtmimi"
-API_URL="https://api.github.com/repos/${REPO}/releases"
 ATOM_URL="https://github.com/${REPO}/releases.atom"
-PLUGIN_MANAGER_REV="2"
+PLUGIN_MANAGER_REV="3"
 TASK_STATE="/tmp/wrtmimi_plugin_task.json"
 CHECK_FILE="/tmp/wrtmimi_plugin_check.json"
 TASK_LOG="/tmp/log/wrtmimi-tasks.log"
@@ -78,56 +78,9 @@ installed_version() {
 	printf '%s' "$v"
 }
 
-# Query one release through one source. Plugin updates always go straight to
-# GitHub because the package itself is small and the user usually has working
-# internet once the core is running. CDN probing is skipped here.
-fetch_release() {
-	local source="$1" tag="$2" url body file out
-	if [ -n "$tag" ]; then
-		url="${API_URL}/tags/${tag}"
-	else
-		url="${API_URL}/latest"
-	fi
-	url="$(prefix_url "$source" "$url")"
-	body="$(curl -fsSL --connect-timeout 6 --max-time 15 -H "User-Agent: luci-app-wrtmimi" "$url" 2>/dev/null)"
-	case "$body" in
-		'{'*) ;;
-		*) return 1 ;;
-	esac
-	file="/tmp/wrtmimi_plugin_rel.$$.$RANDOM"
-	printf '%s' "$body" > "$file"
-	out="$(ucode -e '
-		let fs = require("fs");
-		let raw = fs.readfile($ARGV[0]);
-		fs.unlink($ARGV[0]);
-		let d;
-		try { d = json(raw); } catch (e) { exit(0); }
-		if (type(d) != "object" || !d.tag_name) exit(0);
-		let tag = d.tag_name;
-		let ver = replace(tag, /^[vV]/, "");
-		let list = (type(d.assets) == "array") ? d.assets : [];
-		let main = null, i18n = null;
-		for (let i = 0; i < length(list); i++) {
-			let a = list[i];
-			if (type(a.name) != "string") continue;
-			if (main == null && match(a.name, /^luci-app-wrtmimi-[0-9][^\/]*\.apk$/))
-				main = { name: a.name, url: a.browser_download_url, size: a.size };
-			else if (i18n == null && match(a.name, /^luci-i18n-wrtmimi-zh-cn-[0-9][^\/]*\.apk$/))
-				i18n = { name: a.name, url: a.browser_download_url, size: a.size };
-		}
-		if (main == null) exit(0);
-		printf("%J", { tag: tag, version: ver, main: main, i18n: i18n });
-	' "$file" 2>/dev/null)"
-	rm -f "$file"
-	[ -n "$out" ] || return 1
-	printf '%s' "$out"
-}
-
-# GitHub's unauthenticated API allows only 60 requests/hour per egress IP, so
-# the API is frequently rate-limited (403) on a shared router WAN address. The
-# releases.atom feed plus expanded_assets page are served from github.com and
-# remain reachable; resolve the tag from the feed and the .apk assets from the
-# release's asset fragment, mirroring core-manager.sh.
+# Resolve the latest stable release (or an explicit tag) from releases.atom
+# plus the release's expanded_assets fragment. No api.github.com calls at all,
+# so the shared-IP anonymous rate limit can never break update checks.
 fetch_release_atom() {
 	local tag="$1" atom_tmp assets_tmp resolved_tag rec
 	atom_tmp="/tmp/wrtmimi_atom.$$.$RANDOM.xml"
@@ -203,15 +156,9 @@ fetch_release_atom() {
 	printf '%s' "$rec"
 }
 
-# Try the GitHub API first, then fall back to the atom feed when the shared
-# egress IP hits the unauthenticated rate limit. Returns "<source>\t<record>".
+# Returns "<source>\t<record>".
 find_release() {
 	local tag="$1" res
-	res="$(fetch_release direct "$tag")"
-	if [ -n "$res" ]; then
-		printf 'direct\t%s\n' "$res"
-		return 0
-	fi
 	res="$(fetch_release_atom "$tag")"
 	if [ -n "$res" ]; then
 		printf 'atom\t%s\n' "$res"
@@ -369,7 +316,7 @@ case "$1" in
 	diag)
 		echo "rev: ${PLUGIN_MANAGER_REV}"
 		echo "installed: $(installed_version)"
-		echo "direct: yes"
+		echo "metadata: atom (no api.github.com)"
 		;;
 	*)
 		echo "Usage: $0 {check [tag]|install [tag]|diag}" >&2
