@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       openwrt_version:
-        description: "OpenWrt 版本（如 25.12.0，留空则自动选择最新稳定版）"
+        description: "OpenWrt 版本（默认 25.12.0，可手动修改；留空则自动选择最新稳定版）"
         required: false
         type: string
-        default: ""
+        default: "25.12.0"
       create_release:
         description: "构建完成后发布 GitHub Release"
         required: false
@@ -319,7 +319,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ steps.pkg.outputs.tag }}
-          name: "WrtMiMi ${{ steps.pkg.outputs.tag }} (OpenWrt ${{ steps.sdk.outputs.version }})"
+          name: "WrtMiMi ${{ steps.pkg.outputs.tag }}"
           body_path: release_body.md
           files: out/*.apk
           generate_release_notes: true
