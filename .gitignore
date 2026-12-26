@@ -1,0 +1,11 @@
+*.apk
+*.ipk
+*.tar.gz
+*.tar.zst
+*.tar.xz
+.DS_Store
+sdk/
+
+# local working files (screenshots drafts, memory, test harness)
+.workbuddy/
+.workbuddy-ai/

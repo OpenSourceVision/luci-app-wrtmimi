@@ -1,0 +1,38 @@
+{
+	"luci-app-wrtmimi": {
+		"description": "Grant UCI and RPC access for WrtMiMi mihomo manager",
+		"read": {
+			"ubus": {
+				"luci.wrtmimi": [
+					"get_status",
+					"check_core_update",
+					"get_core_check",
+					"get_core_task",
+					"list_profiles",
+					"get_profile_content",
+					"get_logs"
+				],
+				"service": [ "list" ]
+			},
+			"uci": [ "wrtmimi" ]
+		},
+		"write": {
+			"ubus": {
+				"luci.wrtmimi": [
+					"service_action",
+					"install_core",
+					"uninstall_core",
+					"set_autostart",
+					"save_core_settings",
+					"save_profile",
+					"delete_profile",
+					"activate_profile",
+					"update_subscription",
+					"save_sub_settings",
+					"clear_logs"
+				]
+			},
+			"uci": [ "wrtmimi" ]
+		}
+	}
+}

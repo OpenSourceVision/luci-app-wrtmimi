@@ -1,0 +1,37 @@
+{
+	"admin/services/wrtmimi": {
+		"title": "WrtMiMi",
+		"order": 60,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-wrtmimi" ],
+			"uci": { "wrtmimi": true }
+		}
+	},
+	"admin/services/wrtmimi/overview": {
+		"title": "Overview",
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "wrtmimi/overview"
+		}
+	},
+	"admin/services/wrtmimi/profiles": {
+		"title": "Subscriptions",
+		"order": 2,
+		"action": {
+			"type": "view",
+			"path": "wrtmimi/profiles"
+		}
+	},
+	"admin/services/wrtmimi/log": {
+		"title": "Logs",
+		"order": 3,
+		"action": {
+			"type": "view",
+			"path": "wrtmimi/log"
+		}
+	}
+}
