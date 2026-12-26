@@ -9,7 +9,7 @@ on:
         type: string
         default: ""
       release_tag:
-        description: "Release 标签（留空则与 APK 版本号一致，格式 YYMMDD.HHMM）"
+        description: "Release 标签（默认留空，与 APK 版本号一致，格式 YYMMDD.HHMM）"
         required: false
         type: string
         default: ""
@@ -17,7 +17,7 @@ on:
         description: "构建完成后发布 GitHub Release"
         required: false
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write
