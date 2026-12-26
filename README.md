@@ -8,18 +8,11 @@
 [![Core](https://img.shields.io/badge/Core-MetaCubeX%2Fmihomo-6E44FF?style=flat-square)](https://github.com/MetaCubeX/mihomo)
 [![License](https://img.shields.io/badge/License-Apache--2.0-orange?style=flat-square)](Makefile)
 
-[特性](#特性) · [安装](#安装) · [卸载](#卸载) · [依赖](#依赖) · [目录](#目录)
+[安装](#安装) · [卸载](#卸载) · [依赖](#依赖) · [目录](#目录)
 
 </div>
 
 ---
-
-## 特性
-
-- **订阅管理** — 多订阅切换，YAML 在线编辑与实时日志
-- **内核管理** — mihomo 独立安装，支持一键更新
-- **CDN 加速** — 多源握手测速，自动选择最快线路
-- **依赖自检** — 缺失依赖自动补装，固件升级后自动复检
 
 ## 安装
 
@@ -28,19 +21,6 @@
 ```sh
 wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
 ```
-
-<details>
-<summary>其他 jsDelivr 镜像</summary>
-
-```sh
-wget -qO- https://gcore.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
-wget -qO- https://testingcf.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
-wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
-```
-
-</details>
-
-> **注意**：请使用 `@latest` 而非 `@main`，后者在 jsDelivr 上缓存最长 12 小时。
 
 ### 手动安装
 
@@ -56,15 +36,6 @@ apk add --allow-untrusted /tmp/luci-i18n-wrtmimi-zh-cn-*.apk
 ```sh
 wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/uninstall.sh | sh
 ```
-
-清除插件、配置、订阅、内核、计划任务与缓存，保留依赖包。
-
-| 参数 | 说明 |
-| :--- | :--- |
-| `-n` | 演练，只打印动作 |
-| `-y` | 跳过确认 |
-| `-k` | 保留配置与订阅 |
-| `-b` | 删除前备份至 `/root` |
 
 ## 依赖
 
