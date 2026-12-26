@@ -276,41 +276,24 @@ jobs:
             exit 1
           fi
 
-          # 以固定文件名准备发布资产，install.sh 从
-          # releases/latest/download/<name> 直接下载，无需 dist/ 同步提交。
-          rm -rf release
-          mkdir -p release
-          cp "out/$MAIN_APK" release/luci-app-wrtmimi.apk
-          if [ -n "$ZH_APK" ]; then
-            cp "out/$ZH_APK" release/luci-i18n-wrtmimi-zh-cn.apk
-          fi
-          (
-            cd release
-            sha256sum -- *.apk > sha256sums.txt
-          )
-
           {
-            echo '## 一键安装（OpenWrt 25+）'
-            echo
-            echo '```sh'
-            echo 'wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/install.sh | sh'
-            echo '```'
-            echo
             echo '## 手动安装命令（OpenWrt 25+）'
             echo
             echo '上传到路由器后执行：'
             echo
             echo '```sh'
-            echo 'apk add --allow-untrusted /tmp/luci-app-wrtmimi.apk'
+            if [ -n "$MAIN_APK" ]; then
+              echo "apk add --allow-untrusted /tmp/${MAIN_APK}"
+            fi
             if [ -n "$ZH_APK" ]; then
-              echo 'apk add --allow-untrusted /tmp/luci-i18n-wrtmimi-zh-cn.apk'
+              echo "apk add --allow-untrusted /tmp/${ZH_APK}"
             fi
             echo '```'
             echo
             echo "## 校验 SHA256"
             echo
             echo '```text'
-            cat release/sha256sums.txt
+            cat out/sha256sums.txt
             echo '```'
           } > release_body.md
 
@@ -331,7 +314,7 @@ jobs:
           tag_name: ${{ steps.pkg.outputs.tag }}
           name: "WrtMiMi ${{ steps.pkg.outputs.tag }}"
           body_path: release_body.md
-          files: release/*
+          files: out/*.apk
           generate_release_notes: true
           fail_on_unmatched_files: true
           draft: false
