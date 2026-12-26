@@ -15,7 +15,7 @@ set -u
 REPO="OpenSourceVision/luci-app-wrtmimi"
 # 候选源："-" 代表直连 GitHub，其余为 gh 前缀代理 CDN。
 SOURCES="${WRTMIMI_CDN:+$WRTMIMI_CDN -}"
-SOURCES="${SOURCES:-https://ghfast.top/ https://gh-proxy.com/ https://ghproxy.net/ https://ghproxy.cc/ https://gh.llkk.cc/ https://ghproxy.link/ -}"
+SOURCES="${SOURCES:-https://gh-proxy.org/ https://v4.gh-proxy.org/ https://v6.gh-proxy.org/ https://cdn.gh-proxy.org/ https://gh-proxy.com/ https://ghfast.top/ https://ghproxy.net/ https://ghproxy.cc/ https://gh.llkk.cc/ https://ghproxy.link/ -}"
 DRY=0
 NO_I18N=0
 TAG=""
@@ -40,8 +40,9 @@ luci-app-wrtmimi 一键安装（OpenWrt 25+ / apk）
 
 选源流程：先对所有源握手，留下可达的再逐个测速，
 用最快的源下载；单个安装包下载失败时按其余可达源回退。
-默认候选：ghfast.top · gh-proxy.com · ghproxy.net · ghproxy.cc ·
-gh.llkk.cc · ghproxy.link · 直连 GitHub。
+默认候选：gh-proxy.org · v4.gh-proxy.org · v6.gh-proxy.org ·
+cdn.gh-proxy.org · gh-proxy.com · ghfast.top · ghproxy.net ·
+ghproxy.cc · gh.llkk.cc · ghproxy.link · 直连 GitHub。
 EOF
 }
 

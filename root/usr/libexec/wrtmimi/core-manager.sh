@@ -10,12 +10,12 @@
 REPO="MetaCubeX/mihomo"
 # Bump whenever the installer logic changes; printed by `diag` so the running
 # revision on a device can be identified without guessing.
-CORE_MANAGER_REV="11"
+CORE_MANAGER_REV="12"
 RELEASES_URL="https://github.com/${REPO}/releases"
 CORE_PATH="/usr/libexec/wrtmimi/mihomo"
 CORE_BACKUP="/tmp/wrtmimi-mihomo.bak"
 ACTIVE_CONF="/etc/wrtmimi/active.yaml"
-DEFAULT_CDNS="https://ghfast.top/ https://gh-proxy.com/ https://gh-proxy.org/ https://ghproxy.net/ https://gh.llkk.cc/ https://ghproxy.cc/ https://mirror.ghproxy.com/ https://gh.ddlc.top/ https://v6.gh-proxy.com/ https://edgeone.gh-proxy.com/"
+DEFAULT_CDNS="https://gh-proxy.org/ https://v4.gh-proxy.org/ https://v6.gh-proxy.org/ https://cdn.gh-proxy.org/ https://gh-proxy.com/ https://edgeone.gh-proxy.com/ https://ghfast.top/ https://ghproxy.net/ https://gh.llkk.cc/ https://ghproxy.cc/ https://mirror.ghproxy.com/ https://gh.ddlc.top/"
 TASK_STATE="/tmp/wrtmimi_core_task.json"
 TASK_LOCK="/tmp/wrtmimi_core_update.lock"
 TASK_LOG="/tmp/log/wrtmimi-tasks.log"
