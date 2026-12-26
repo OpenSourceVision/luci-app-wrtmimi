@@ -18,7 +18,7 @@ mihomo 图形面板 · OpenWrt 25+ · 全架构通用
 wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh
 ```
 
-jsDelivr 镜像（任选可达的；脚本内部同样只使用 jsDelivr 下载版本号、清单与 APK）：
+jsDelivr 镜像（任选可达的；脚本内部直接使用 jsDelivr 下载 APK，不走其它 CDN）：
 
 ```sh
 wget -qO- https://gcore.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh

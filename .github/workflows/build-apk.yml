@@ -327,21 +327,16 @@ jobs:
           draft: false
           prerelease: false
 
-      # install.sh only downloads from jsDelivr. Release assets are not part of
-      # the git tree, so publish a copy of the APKs as an orphan commit tagged
-      # "dist-<version>": jsDelivr serves it at
-      #   https://<mirror>/gh/<owner>/<repo>@dist-<version>/<file>
-      - name: Publish APK copies for jsDelivr
+      # install.sh downloads the tiny APKs straight from jsDelivr, which only
+      # serves files in the repo: keep the latest copies in dist/ on main.
+      - name: Sync APKs to dist/ for jsDelivr
         if: ${{ inputs.create_release }}
         shell: bash
         env:
           TAG: ${{ steps.pkg.outputs.tag }}
         run: |
           set -euo pipefail
-          DIST_DIR="$RUNNER_TEMP/dist-publish"
-          rm -rf "$DIST_DIR"
-          mkdir -p "$DIST_DIR"
-
+          mkdir -p dist
           MAIN_APK="$(
             find out -maxdepth 1 -type f \
               -name 'luci-app-wrtmimi*.apk' \
@@ -357,46 +352,36 @@ jobs:
               head -n 1
           )"
           if [ -z "$MAIN_APK" ]; then
-            echo "::error::No main APK found for dist branch."
+            echo "::error::No main APK found for dist/."
             exit 1
           fi
 
-          cp out/*.apk out/sha256sums.txt "$DIST_DIR"/
-          {
-            echo "version=${TAG}"
-            echo "main=${MAIN_APK}"
-            if [ -n "$ZH_APK" ]; then
-              echo "i18n=${ZH_APK}"
-            fi
-          } > "$DIST_DIR/manifest"
+          cp "out/$MAIN_APK" dist/luci-app-wrtmimi.apk
+          if [ -n "$ZH_APK" ]; then
+            cp "out/$ZH_APK" dist/luci-i18n-wrtmimi-zh-cn.apk
+          else
+            rm -f dist/luci-i18n-wrtmimi-zh-cn.apk
+          fi
+          printf '%s\n' "$TAG" > dist/version
 
-          REMOTE="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git -C "$DIST_DIR" init -q
-          git -C "$DIST_DIR" config user.name "github-actions[bot]"
-          git -C "$DIST_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C "$DIST_DIR" add -A
-          git -C "$DIST_DIR" commit -q -m "dist: ${TAG}"
-          git -C "$DIST_DIR" tag "dist-${TAG}"
-          git -C "$DIST_DIR" push --force "$REMOTE" HEAD:refs/heads/dist "refs/tags/dist-${TAG}"
-
-      # install.sh resolves the latest version from release-version on main via
-      # the jsDelivr @latest alias. Commit it only after the dist tag exists.
-      - name: Record latest version on main
-        if: ${{ inputs.create_release }}
-        shell: bash
-        env:
-          TAG: ${{ steps.pkg.outputs.tag }}
-        run: |
-          set -euo pipefail
-          printf 'version=%s\n' "$TAG" > release-version
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add release-version
+          git add dist
           if git diff --cached --quiet; then
             exit 0
           fi
-          git commit -q -m "chore: release ${TAG}"
+          git commit -q -m "dist: update APK to ${TAG}"
           git push origin HEAD:main || {
             git pull --rebase origin main
             git push origin HEAD:main
           }
+
+          # Refresh jsDelivr @latest right away (branches can be cached 12h).
+          for p in \
+            dist/luci-app-wrtmimi.apk \
+            dist/luci-i18n-wrtmimi-zh-cn.apk \
+            dist/version; do
+            curl -fsS --max-time 15 \
+              "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@latest/${p}" \
+              >/dev/null || true
+          done
