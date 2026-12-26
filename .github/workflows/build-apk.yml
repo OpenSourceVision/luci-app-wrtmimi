@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install host build dependencies
         run: |
@@ -99,14 +99,14 @@ jobs:
       # SDK 压缩包只随 OpenWrt 版本变化，key 不含源码 hash，源码改动不会导致重新下载
       - name: Restore SDK archive cache
         id: cache-sdk
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: sdk.tar
           key: wrtmimi-sdk-archive-v1-${{ steps.sdk.outputs.version }}-${{ runner.os }}
 
       - name: Restore build cache
         id: cache-build
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             sdk/dl
@@ -302,7 +302,7 @@ jobs:
           } > release_body.md
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: luci-app-wrtmimi-openwrt-${{ steps.sdk.outputs.version }}-apk
           path: out/*
@@ -312,7 +312,7 @@ jobs:
 
       - name: Publish GitHub Release
         if: ${{ inputs.create_release }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ steps.pkg.outputs.tag }}
