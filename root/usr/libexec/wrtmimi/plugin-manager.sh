@@ -7,16 +7,14 @@
 #
 # Results go to JSON state files the UI polls. TASK_LOCK carries the pid of the
 # running instance so the RPC layer can tell a busy worker from a dead one.
-# Release metadata comes directly from the GitHub releases HTML page (with
-# expanded_assets for the download links), falling back to releases.atom.
-# api.github.com is never used: its anonymous API quota is only 60
-# requests/hour per shared egress IP and is routinely exhausted. The Atom feed
-# also lags behind the releases page by several minutes, so the page is primary.
+# Release metadata comes exclusively from the GitHub releases HTML page
+# (with expanded_assets for the download links). Neither api.github.com nor
+# releases.atom is used: the API is rate-limited on shared router WAN IPs and
+# the Atom feed lags behind the releases page by several minutes.
 
 REPO="OpenSourceVision/luci-app-wrtmimi"
 RELEASES_URL="https://github.com/${REPO}/releases"
-ATOM_URL="https://github.com/${REPO}/releases.atom"
-PLUGIN_MANAGER_REV="5"
+PLUGIN_MANAGER_REV="6"
 TASK_STATE="/tmp/wrtmimi_plugin_task.json"
 CHECK_FILE="/tmp/wrtmimi_plugin_check.json"
 TASK_LOG="/tmp/log/wrtmimi-tasks.log"
@@ -82,9 +80,8 @@ installed_version() {
 }
 
 # Resolve the latest stable release (or an explicit tag) straight from the
-# releases HTML page. GitHub's Atom feed is cached and can lag behind the page
-# by several minutes (observed atom=261226.1328 vs page=261226.1342), so the
-# page is the primary source; Atom remains only as a network fallback.
+# releases HTML page. GitHub's Atom feed is cached and lags behind the page
+# (observed atom=261226.1328 vs page=261226.1342), hence this is the only source.
 fetch_release_page() {
 	local tag="$1" page_tmp assets_tmp resolved_tag rec _try ok
 	page_tmp="/tmp/wrtmimi_rel.$$.$RANDOM.html"
@@ -199,104 +196,12 @@ fetch_release_page() {
 	printf '%s' "$rec"
 }
 
-# Resolve the latest stable release (or an explicit tag) from releases.atom
-# plus the release's expanded_assets fragment. No api.github.com calls at all,
-# so the shared-IP anonymous rate limit can never break update checks.
-fetch_release_atom() {
-	local tag="$1" atom_tmp assets_tmp resolved_tag rec _try ok
-	atom_tmp="/tmp/wrtmimi_atom.$$.$RANDOM.xml"
-	assets_tmp="/tmp/wrtmimi_assets.$$.$RANDOM.html"
-
-	ok=0
-	for _try in 1 2; do
-		if curl -fsSL --connect-timeout 6 --max-time 15 -H "User-Agent: luci-app-wrtmimi" \
-			"$ATOM_URL" -o "$atom_tmp" 2>/dev/null; then
-			ok=1
-			break
-		fi
-	done
-	if [ "$ok" != 1 ]; then
-		rm -f "$atom_tmp"; return 1;
-	fi
-
-	resolved_tag="$(ucode -e '
-		let fs = require("fs");
-		let xml = fs.readfile(ARGV[0]) || "";
-		let target = ARGV[1];
-		let chunks = split(xml, "<entry>");
-		for (let i = 1; i < length(chunks); i++) {
-			let raw = chunks[i];
-			let e = index(raw, "</entry>");
-			let body = (e >= 0) ? substr(raw, 0, e) : raw;
-			let p = index(body, "Repository/");
-			if (p < 0) continue;
-			let rest = substr(body, p + 11);
-			let q = index(rest, "</id>");
-			let idpart = (q >= 0) ? substr(rest, 0, q) : rest;
-			let s = index(idpart, "/");
-			if (s < 0 || s + 1 >= length(idpart)) continue;
-			let t = substr(idpart, s + 1);
-			if (target != "") {
-				if (t == target) { print(t); exit(0); }
-				continue;
-			}
-			if (match(t, /-(alpha|beta|rc|dev|test)/i) != null
-				|| index(body, "testing</code>") >= 0
-				|| index(body, "testing&lt;/code&gt;") >= 0)
-				continue;
-			print(t);
-			exit(0);
-		}
-	' "$atom_tmp" "$tag")"
-	rm -f "$atom_tmp"
-	[ -n "$resolved_tag" ] || return 1
-
-	curl -fsSL --connect-timeout 6 --max-time 12 -H "User-Agent: luci-app-wrtmimi" \
-		"https://github.com/${REPO}/releases/expanded_assets/${resolved_tag}" -o "$assets_tmp" 2>/dev/null || {
-		rm -f "$assets_tmp"; return 1;
-	}
-
-	rec="$(ucode -e '
-		let fs = require("fs");
-		let html = fs.readfile(ARGV[0]) || "";
-		let tag = ARGV[1];
-		let repo = ARGV[2];
-		let chunks = split(html, "/releases/download/");
-		let main = null, i18n = null;
-		for (let i = 1; i < length(chunks); i++) {
-			let raw = chunks[i];
-			let q = index(raw, "\"");
-			let seg = (q >= 0) ? substr(raw, 0, q) : raw;
-			let s = index(seg, "/");
-			if (s < 0) continue;
-			let name = substr(seg, s + 1);
-			if (match(name, /^luci-app-wrtmimi-[0-9][^\/]*\.apk$/)) {
-				let m = match(name, /^luci-app-wrtmimi-([0-9][^-]*)\.apk$/);
-				let ver = m ? m[1] : replace(tag, /^[vV]/, "");
-				main = { name: name, url: "https://github.com/" + repo + "/releases/download/" + tag + "/" + name, size: 0, version: ver };
-			} else if (match(name, /^luci-i18n-wrtmimi-zh-cn-[0-9][^\/]*\.apk$/)) {
-				i18n = { name: name, url: "https://github.com/" + repo + "/releases/download/" + tag + "/" + name, size: 0 };
-			}
-		}
-		if (main == null) exit(0);
-		printf("%J", { tag: tag, version: main.version, main: main, i18n: i18n });
-	' "$assets_tmp" "$resolved_tag" "$REPO")"
-	rm -f "$assets_tmp"
-	[ -n "$rec" ] || return 1
-	printf '%s' "$rec"
-}
-
-# Returns "<source>\t<record>": releases page first (freshest), Atom fallback.
+# Returns "<source>\t<record>" from the releases page only.
 find_release() {
 	local tag="$1" res
 	res="$(fetch_release_page "$tag")"
 	if [ -n "$res" ]; then
 		printf 'page\t%s\n' "$res"
-		return 0
-	fi
-	res="$(fetch_release_atom "$tag")"
-	if [ -n "$res" ]; then
-		printf 'atom\t%s\n' "$res"
 		return 0
 	fi
 	return 1
@@ -451,7 +356,7 @@ case "$1" in
 	diag)
 		echo "rev: ${PLUGIN_MANAGER_REV}"
 		echo "installed: $(installed_version)"
-		echo "metadata: releases page (fallback atom; no api.github.com)"
+		echo "metadata: releases page only (no atom, no api.github.com)"
 		;;
 	*)
 		echo "Usage: $0 {check [tag]|install [tag]|diag}" >&2

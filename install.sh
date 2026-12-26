@@ -112,7 +112,8 @@ speed_probe() {
 # Release metadata comes directly from the GitHub releases HTML page
 # (plus expanded_assets for the download links), never api.github.com:
 # its anonymous quota is 60 requests/hour per egress IP, and releases.atom
-# can lag behind the releases page by several minutes.
+# can lag behind the releases page by several minutes, so the page is the
+# only metadata source.
 meta="https://github.com/${REPO}/releases"
 [ -n "$TAG" ] && meta="https://github.com/${REPO}/releases/expanded_assets/${TAG}"
 
