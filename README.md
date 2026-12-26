@@ -15,18 +15,18 @@ mihomo 图形面板 · OpenWrt 25+ · 全架构通用
 **一键安装（OpenWrt 25+）**
 
 ```sh
-wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/WrtMiMi@main/install.sh | sh
+wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@main/install.sh | sh
 ```
 
 直连：
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/OpenSourceVision/WrtMiMi/main/install.sh | sh -s -- --direct
+wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/install.sh | sh -s -- --direct
 ```
 
 **手动安装**
 
-下载 [Releases](https://github.com/OpenSourceVision/WrtMiMi/releases) 中的 `luci-app-wrtmimi-*.apk` 及 `luci-i18n-wrtmimi-zh-cn-*.apk`，上传至 `/tmp` 后安装：
+下载 [Releases](https://github.com/OpenSourceVision/luci-app-wrtmimi/releases) 中的 `luci-app-wrtmimi-*.apk` 及 `luci-i18n-wrtmimi-zh-cn-*.apk`，上传至 `/tmp` 后安装：
 
 ```sh
 apk add --allow-untrusted /tmp/luci-app-wrtmimi-*.apk
@@ -48,7 +48,7 @@ apk add --allow-untrusted /tmp/luci-i18n-wrtmimi-zh-cn-*.apk
 ## 卸载
 
 ```sh
-wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/WrtMiMi@main/uninstall.sh | sh
+wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@main/uninstall.sh | sh
 ```
 
 清掉包、配置、订阅、内核、计划任务、nft 表与缓存，依赖包保留。支持 `-n` 演练、`-y` 跳过确认、`-k` 保留配置、`-b` 备份到 `/root`。

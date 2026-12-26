@@ -3,8 +3,8 @@
 #  luci-app-wrtmimi 彻底卸载脚本
 #
 #  路由器上远程一键执行（SSH 里直接贴）：
-#    wget -qO- https://raw.githubusercontent.com/OpenSourceVision/WrtMiMi/main/uninstall.sh | sh
-#    wget -qO- https://raw.githubusercontent.com/OpenSourceVision/WrtMiMi/main/uninstall.sh | sh -s -- --dry-run
+#    wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/uninstall.sh | sh
+#    wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/uninstall.sh | sh -s -- --dry-run
 #
 #  已经下载到本地时：
 #    sh uninstall.sh            交互确认后执行

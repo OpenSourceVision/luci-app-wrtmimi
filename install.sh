@@ -3,10 +3,10 @@
 #  luci-app-wrtmimi 一键安装脚本（OpenWrt 25+ / apk）
 #
 #  CDN 一键安装（脚本和安装包都走 CDN）：
-#    wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/WrtMiMi@main/install.sh | sh
+#    wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@main/install.sh | sh
 #
 #  全程直连：
-#    wget -qO- https://raw.githubusercontent.com/OpenSourceVision/WrtMiMi/main/install.sh | sh -s -- --direct
+#    wget -qO- https://raw.githubusercontent.com/OpenSourceVision/luci-app-wrtmimi/main/install.sh | sh -s -- --direct
 #
 #  参数：-n 演练、--tag <tag> 指定版本、--cdn <prefix> 指定 CDN、
 #        --direct 直连、--no-i18n 跳过中文包、-h 帮助
@@ -15,7 +15,7 @@
 
 set -u
 
-REPO="OpenSourceVision/WrtMiMi"
+REPO="OpenSourceVision/luci-app-wrtmimi"
 CDN="${WRTMIMI_CDN:-https://ghfast.top/}"
 DRY=0
 NO_I18N=0
