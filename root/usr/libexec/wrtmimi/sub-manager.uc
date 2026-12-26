@@ -3,7 +3,7 @@
 
 let fs = require('fs');
 let uci = require('uci');
-let yaml = require('/usr/share/rpcd/ucode/wrtmimi-yaml.uc');
+let yaml = require('wrtmimi_yaml');
 
 const PROFILES_DIR = '/etc/wrtmimi/profiles';
 const ACTIVE_CONF = '/etc/wrtmimi/active.yaml';

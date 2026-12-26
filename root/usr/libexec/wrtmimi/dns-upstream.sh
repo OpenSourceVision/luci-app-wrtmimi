@@ -32,7 +32,7 @@ get_dns_port() {
 	command -v ucode >/dev/null 2>&1 || return 0
 	ucode -e '
 		let fs = require("fs");
-		let yaml = require("/usr/share/rpcd/ucode/wrtmimi-yaml.uc");
+		let yaml = require("wrtmimi_yaml");
 		let raw = fs.readfile(ARGV[0]);
 		if (!raw) exit(0);
 		let cfg;

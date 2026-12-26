@@ -103,8 +103,8 @@ function splitFlow(body) {
 }
 
 /* Find the index of the colon separating key and value in a block line.
- * YAML allows the space-less "key:value" form as well, so every unquoted
- * colon outside flow brackets counts. */
+ * A mapping colon must be followed by a space or the end of the line; this
+ * keeps plain scalars such as "any:53" or "https://host/path" intact. */
 function keyColon(s) {
 	let quote = '';
 	let depth = 0;
@@ -117,7 +117,9 @@ function keyColon(s) {
 		if (c == '"' || c == "'") { quote = c; continue; }
 		if (c == '[' || c == '{') depth++;
 		if (c == ']' || c == '}') depth--;
-		if (c == ':' && depth == 0) return i;
+		if (c == ':' && depth == 0 &&
+		    (i + 1 >= length(s) || substr(s, i + 1, 1) == ' ' || substr(s, i + 1, 1) == '\t'))
+			return i;
 	}
 	return -1;
 }
@@ -159,7 +161,14 @@ function readBlockScalar(lines, start, parentIndent) {
 	return { value: join(' ', body), next: i };
 }
 
-function parseBlock(lines, pos, indent) {
+/*
+ * ucode resolves identifiers at compile time and does not hoist function
+ * declarations, so the mutually recursive block parsers are bound to
+ * variables first and assigned afterwards.
+ */
+let parseBlock, parseSeq, parseMap;
+
+parseBlock = function(lines, pos, indent) {
 	while (pos < length(lines)) {
 		let t = trim(stripComment(lines[pos]));
 		if (t != '') break;
@@ -169,9 +178,9 @@ function parseBlock(lines, pos, indent) {
 	if (substr(trim(stripComment(lines[pos])), 0, 1) == '-')
 		return parseSeq(lines, pos, indent);
 	return parseMap(lines, pos, indent);
-}
+};
 
-function parseSeq(lines, pos, indent) {
+parseSeq = function(lines, pos, indent) {
 	let out = [];
 	let i = pos;
 	while (i < length(lines)) {
@@ -207,9 +216,9 @@ function parseSeq(lines, pos, indent) {
 		i++;
 	}
 	return { value: out, next: i };
-}
+};
 
-function parseMap(lines, pos, indent) {
+parseMap = function(lines, pos, indent) {
 	let out = {};
 	let i = pos;
 	while (i < length(lines)) {
@@ -260,7 +269,7 @@ function parseMap(lines, pos, indent) {
 		out[key] = parseFlow(rest);
 	}
 	return { value: out, next: i };
-}
+};
 
 function parseYaml(text) {
 	if (type(text) != 'string' || trim(text) == '') return null;

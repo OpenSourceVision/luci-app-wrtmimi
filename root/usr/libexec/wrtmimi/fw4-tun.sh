@@ -18,7 +18,7 @@ apply_rules() {
 	local tun_ifaces
 	tun_ifaces="$(ucode -e '
 		let fs = require("fs");
-		let yaml = require("/usr/share/rpcd/ucode/wrtmimi-yaml.uc");
+		let yaml = require("wrtmimi_yaml");
 		let raw = fs.readfile(ARGV[0]);
 		if (!raw) exit(0);
 		let cfg;

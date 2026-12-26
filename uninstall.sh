@@ -391,7 +391,7 @@ del /etc/hotplug.d/firewall/99-wrtmimi
 del /usr/share/luci/menu.d/luci-app-wrtmimi.json
 del /usr/share/rpcd/acl.d/luci-app-wrtmimi.json
 del /usr/share/rpcd/ucode/wrtmimi.uc
-del /usr/share/rpcd/ucode/wrtmimi-yaml.uc
+del /usr/share/ucode/wrtmimi_yaml.uc
 del /www/luci-static/resources/view/wrtmimi
 del /www/luci-static/resources/wrtmimi.css
 
@@ -485,7 +485,7 @@ check_gone /etc/init.d/wrtmimi
 check_gone /etc/uci-defaults/99-wrtmimi
 check_gone /etc/hotplug.d/firewall/99-wrtmimi
 check_gone /usr/share/rpcd/ucode/wrtmimi.uc
-check_gone /usr/share/rpcd/ucode/wrtmimi-yaml.uc
+check_gone /usr/share/ucode/wrtmimi_yaml.uc
 check_gone /usr/share/rpcd/acl.d/luci-app-wrtmimi.json
 check_gone /usr/share/luci/menu.d/luci-app-wrtmimi.json
 check_gone /www/luci-static/resources/view/wrtmimi

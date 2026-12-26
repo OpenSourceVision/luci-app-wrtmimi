@@ -3,7 +3,7 @@
 let fs = require('fs');
 let uci = require('uci');
 let ubus = require('ubus').connect();
-let yaml = require('/usr/share/rpcd/ucode/wrtmimi-yaml.uc');
+let yaml = require('wrtmimi_yaml');
 
 const PROFILES_DIR = '/etc/wrtmimi/profiles';
 const ACTIVE_CONF = '/etc/wrtmimi/active.yaml';
@@ -151,7 +151,7 @@ function listenersOf(cfg) {
  * The summary shape matches what the overview page already renders.
  */
 function inspectJsonFile(path) {
-	let raw = fs.readFile(path);
+	let raw = fs.readfile(path);
 	if (raw == null) return null;
 
 	let cfg;
