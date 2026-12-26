@@ -280,7 +280,7 @@ jobs:
             echo '## 一键安装（OpenWrt 25+）'
             echo
             echo '```sh'
-            echo 'wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh'
+            echo 'wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh'
             echo '# 其它 jsDelivr 镜像：gcore.jsdelivr.net / testingcf.jsdelivr.net / cdn.jsdelivr.net'
             echo '```'
             echo

@@ -15,15 +15,15 @@ mihomo 图形面板 · OpenWrt 25+ · 全架构通用
 **一键安装（OpenWrt 25+）**
 
 ```sh
-wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh
+wget -qO- https://fastly.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
 ```
 
 jsDelivr 镜像（任选可达的；脚本内部直接使用 jsDelivr 下载 APK，不走其它 CDN）：
 
 ```sh
-wget -qO- https://gcore.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh
-wget -qO- https://testingcf.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh
-wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install.sh | sh
+wget -qO- https://gcore.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
+wget -qO- https://testingcf.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
+wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@latest/install-jsdelivr.sh | sh
 ```
 
 请使用 `@latest` 而不是 `@main`：jsDelivr 会缓存 `@main` 分支最长 12 小时，可能拿到旧脚本。
