@@ -5,6 +5,10 @@
 #  一键安装（自动选最快源：握手 → 过滤 → 测速 → 最快者下载，直连兜底）：
 #    wget -qO- https://cdn.jsdelivr.net/gh/OpenSourceVision/luci-app-wrtmimi@main/install.sh | sh
 #
+#  脚本自身也可从其它 jsDelivr 镜像拉取（同路径 /gh/OpenSourceVision/luci-app-wrtmimi@main/install.sh）：
+#    https://fastly.jsdelivr.net/  https://gcore.jsdelivr.net/  https://testingcf.jsdelivr.net/
+#  jsDelivr 只镜像仓库文件，不能代理 Release 元数据或 APK 资产，因此不在下方 CDN 候选源中。
+#
 #  参数：-n 演练、--tag <tag> 指定版本、--cdn <prefix> 指定 CDN、
 #        --direct 只直连、--no-i18n 跳过中文包、-h 帮助
 #  环境变量 WRTMIMI_CDN 与 --cdn 等价。
