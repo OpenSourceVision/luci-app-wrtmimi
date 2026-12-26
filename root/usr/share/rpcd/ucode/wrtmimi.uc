@@ -599,6 +599,18 @@ function startPluginTask(action, tag) {
 		+ shellQuote(PLUGIN_MANAGER) + ' ' + shellQuote(action) + ' ' + shellQuote(tag || '') + ' >/dev/null 2>&1\n'
 		+ 'rm -f ' + shellQuote(PLUGIN_TASK_LOCK) + ' ' + shellQuote(runner) + '\n';
 	fs.writefile(runner, script);
+	/* Publish "running" synchronously before spawning the worker. Otherwise
+	 * the UI's first poll sees the previous "done" state and an unchanged
+	 * CHECK_FILE, and reports the old release instead of waiting for this
+	 * check to finish. */
+	fs.writefile(PLUGIN_TASK_STATE, sprintf('%J\n', {
+		status: 'running',
+		message: 'Starting...',
+		tag: '',
+		version: '',
+		started_at: int(time()),
+		updated_at: int(time())
+	}));
 	system(['/bin/sh', '-c', '/bin/sh ' + shellQuote(runner) + ' >/dev/null 2>&1 &']);
 }
 
@@ -1193,7 +1205,8 @@ return {
 		get_plugin_check: {
 			call: function() {
 				let res = readJsonFile(PLUGIN_CHECK_FILE) || { ok: true, pending: false };
-				res.pending = pluginTaskRunning();
+				let state = readJsonFile(PLUGIN_TASK_STATE) || {};
+				res.pending = pluginTaskRunning() || state.status == 'running';
 				res.installed = pluginInstalledVersion();
 				return res;
 			}
@@ -1202,9 +1215,12 @@ return {
 		get_plugin_task: {
 			call: function() {
 				let state = readJsonFile(PLUGIN_TASK_STATE) || { status: 'idle', message: '' };
-				if (state.status == 'running' && !pluginTaskRunning()) {
-					state.status = (readJsonFile(PLUGIN_TASK_STATE) || {}).status || 'idle';
-					if (state.status == 'running') state.status = 'idle';
+				/* Only treat a running state as stale once the worker has
+				 * clearly died; during startup the lock file may not exist
+				 * yet even though the task state was just published. */
+				if (state.status == 'running' && !pluginTaskRunning() && int(time()) - int(state.started_at || 0) > 60) {
+					state.status = 'idle';
+					state.message = '';
 				}
 				state.installed = pluginInstalledVersion();
 				return state;

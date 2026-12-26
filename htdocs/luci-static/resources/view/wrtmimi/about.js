@@ -209,7 +209,7 @@ return view.extend({
 		this.setRemoteVersion('—');
 		this.setStatus('info', _('Checking for updates...'));
 
-		callCheckUpdate(true).then(function() {
+		callCheckUpdate('1').then(function() {
 			self.pollCheck();
 		}).catch(function(err) {
 			self.resetCheck(_('Check failed: %s').format(localizeError(err.message || String(err))));
@@ -272,7 +272,9 @@ return view.extend({
 			});
 		};
 
-		tick();
+		/* Give the detached worker a moment to publish its running state
+		 * before the first poll reads the previous check result. */
+		self.pollTimer = setTimeout(tick, 300);
 	},
 
 	handleInstall: function() {
