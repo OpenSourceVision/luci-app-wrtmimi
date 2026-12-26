@@ -536,16 +536,7 @@ msgstr ""
 msgid "Downloading and installing the update..."
 msgstr ""
 
-msgid "Update failed: %s"
-msgstr ""
-
 msgid "Updated successfully. Reloading..."
-msgstr ""
-
-msgid "Check failed: %s"
-msgstr ""
-
-msgid "unknown"
 msgstr ""
 
 msgid "No release source reachable. Check the network."
@@ -567,4 +558,34 @@ msgid "New version %s is available."
 msgstr ""
 
 msgid "Checking..."
+msgstr ""
+
+msgid "No release package found for this repository yet."
+msgstr ""
+
+msgid "Install failed: %s"
+msgstr ""
+
+msgid "Install failed: no release source reachable"
+msgstr ""
+
+msgid "Install failed: release has no package"
+msgstr ""
+
+msgid "Install failed: download error"
+msgstr ""
+
+msgid "Install failed: package is not a valid apk"
+msgstr ""
+
+msgid "Install failed: apk add error"
+msgstr ""
+
+msgid "Plugin task is already running"
+msgstr ""
+
+msgid "Invalid tag format"
+msgstr ""
+
+msgid "Service is busy"
 msgstr ""

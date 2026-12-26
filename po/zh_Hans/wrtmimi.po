@@ -270,9 +270,6 @@ msgstr "激活失败：%s"
 msgid "Save failed: %s"
 msgstr "保存失败：%s"
 
-msgid "Invalid JSON: %s"
-msgstr "JSON 格式无效：%s"
-
 msgid "Invalid YAML syntax: %s"
 msgstr "YAML 语法错误：%s"
 
@@ -537,14 +534,8 @@ msgstr "更新中..."
 msgid "Downloading and installing the update..."
 msgstr "正在下载并安装更新..."
 
-msgid "Update failed: %s"
-msgstr "更新失败：%s"
-
 msgid "Updated successfully. Reloading..."
 msgstr "更新成功，正在刷新页面..."
-
-msgid "Check failed: %s"
-msgstr "检查失败：%s"
 
 msgid "Invalid YAML: %s"
 msgstr "YAML 无效：%s"
@@ -569,3 +560,33 @@ msgstr "发现新版本 %s。"
 
 msgid "Checking..."
 msgstr "检查中..."
+
+msgid "No release package found for this repository yet."
+msgstr "该仓库暂未发布更新包。"
+
+msgid "Install failed: %s"
+msgstr "安装失败：%s"
+
+msgid "Install failed: no release source reachable"
+msgstr "安装失败：没有可到达的更新源"
+
+msgid "Install failed: release has no package"
+msgstr "安装失败：该版本没有可用的安装包"
+
+msgid "Install failed: download error"
+msgstr "安装失败：下载出错"
+
+msgid "Install failed: package is not a valid apk"
+msgstr "安装失败：安装包不是有效的 apk"
+
+msgid "Install failed: apk add error"
+msgstr "安装失败：apk 安装出错"
+
+msgid "Plugin task is already running"
+msgstr "插件任务正在运行中"
+
+msgid "Invalid tag format"
+msgstr "版本标签格式无效"
+
+msgid "Service is busy"
+msgstr "服务正忙"

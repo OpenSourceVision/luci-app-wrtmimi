@@ -1059,8 +1059,16 @@
 
 /* ---------- About page ---------- */
 
+/* Same cards, key/value rows and footer as the overview page. The two cards
+ * sit in one column; the update card mirrors the core card on the right. */
+.wrtmimi-about-stack {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
 .wrtmimi-about-page .wrtmimi-kv {
-	grid-template-columns: 128px minmax(0, 1fr);
+	grid-template-columns: 112px minmax(0, 1fr);
 }
 
 .wrtmimi-about-version {
@@ -1072,98 +1080,10 @@
 	overflow-wrap: anywhere;
 }
 
-.wrtmimi-update-grid {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 10px;
-	margin-bottom: 14px;
-}
-
-.wrtmimi-update-cell {
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	padding: 12px 14px;
-	border: 1px solid var(--wrtmimi-line);
-	border-radius: var(--wrtmimi-radius-sm);
-	background: var(--wrtmimi-surface-strong);
-}
-
-.wrtmimi-update-label {
-	font-size: 12px;
-	font-weight: 500;
-	color: var(--wrtmimi-muted);
-}
-
-.wrtmimi-update-ver {
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	font-size: 16px;
-	font-weight: 600;
-	line-height: 1.2;
-	overflow-wrap: anywhere;
-}
-
-.wrtmimi-update-ver.is-new {
-	color: var(--wrtmimi-accent);
-}
-
-.wrtmimi-update-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	align-items: center;
-}
-
-.wrtmimi-update-result {
-	margin-top: 12px;
-	padding: 10px 12px;
-	border: 1px solid var(--wrtmimi-line);
-	border-radius: var(--wrtmimi-radius-sm);
-	background: var(--wrtmimi-surface-strong);
-	font-size: 13px;
-	line-height: 1.5;
-	color: var(--wrtmimi-muted);
-}
-
-.wrtmimi-update-result.is-error {
-	border-color: #d0243f;
-	color: #d0243f;
-}
-
-.wrtmimi-update-result.is-ok {
-	border-color: #157f52;
-	color: #157f52;
-}
-
-.wrtmimi-update-result.is-info {
-	border-color: var(--wrtmimi-accent);
-}
-
-@media (max-width: 560px) {
-	.wrtmimi-update-grid {
-		grid-template-columns: 1fr;
-	}
-}
-
-.wrtmimi-about-actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-}
-
-.wrtmimi-about-update {
-	margin-top: 12px;
-	padding: 10px 12px;
-	border: 1px solid var(--wrtmimi-line);
-	border-radius: var(--wrtmimi-radius-sm);
-	background: var(--wrtmimi-surface-strong);
-	font-size: 13px;
-	line-height: 1.5;
-}
-
-.wrtmimi-about-update.error {
-	border-color: #d0243f;
-	color: #d0243f;
+/* The update note under "Remote Version": one line of muted verbatim text
+ * that only picks up the danger token when the check or install failed. */
+.wrtmimi-about-page .wrtmimi-kv-sub.is-error {
+	color: var(--wrtmimi-danger);
 }
 
 /* ---------- Editor page ---------- */
