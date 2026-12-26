@@ -12,7 +12,8 @@
 
 REPO="OpenSourceVision/luci-app-wrtmimi"
 API_URL="https://api.github.com/repos/${REPO}/releases"
-PLUGIN_MANAGER_REV="1"
+ATOM_URL="https://github.com/${REPO}/releases.atom"
+PLUGIN_MANAGER_REV="2"
 TASK_STATE="/tmp/wrtmimi_plugin_task.json"
 CHECK_FILE="/tmp/wrtmimi_plugin_check.json"
 TASK_LOG="/tmp/log/wrtmimi-tasks.log"
@@ -122,15 +123,101 @@ fetch_release() {
 	printf '%s' "$out"
 }
 
-# Always use direct GitHub for plugin release metadata; the package is small
-# and the core's outbound proxy/tun is usually already up by the time the user
-# opens the About page. Returns "<source>\t<record>" for consistent parsing.
+# GitHub's unauthenticated API allows only 60 requests/hour per egress IP, so
+# the API is frequently rate-limited (403) on a shared router WAN address. The
+# releases.atom feed plus expanded_assets page are served from github.com and
+# remain reachable; resolve the tag from the feed and the .apk assets from the
+# release's asset fragment, mirroring core-manager.sh.
+fetch_release_atom() {
+	local tag="$1" atom_tmp assets_tmp resolved_tag rec
+	atom_tmp="/tmp/wrtmimi_atom.$$.$RANDOM.xml"
+	assets_tmp="/tmp/wrtmimi_assets.$$.$RANDOM.html"
+
+	curl -fsSL --connect-timeout 6 --max-time 15 -H "User-Agent: luci-app-wrtmimi" \
+		"$ATOM_URL" -o "$atom_tmp" 2>/dev/null || { rm -f "$atom_tmp"; return 1; }
+
+	resolved_tag="$(ucode -e '
+		let fs = require("fs");
+		let xml = fs.readfile(ARGV[0]) || "";
+		let target = ARGV[1];
+		let chunks = split(xml, "<entry>");
+		for (let i = 1; i < length(chunks); i++) {
+			let raw = chunks[i];
+			let e = index(raw, "</entry>");
+			let body = (e >= 0) ? substr(raw, 0, e) : raw;
+			let p = index(body, "Repository/");
+			if (p < 0) continue;
+			let rest = substr(body, p + 11);
+			let q = index(rest, "</id>");
+			let idpart = (q >= 0) ? substr(rest, 0, q) : rest;
+			let s = index(idpart, "/");
+			if (s < 0 || s + 1 >= length(idpart)) continue;
+			let t = substr(idpart, s + 1);
+			if (target != "") {
+				if (t == target) { print(t); exit(0); }
+				continue;
+			}
+			if (match(t, /-(alpha|beta|rc|dev|test)/i) != null
+				|| index(body, "testing</code>") >= 0
+				|| index(body, "testing&lt;/code&gt;") >= 0)
+				continue;
+			print(t);
+			exit(0);
+		}
+	' "$atom_tmp" "$tag")"
+	rm -f "$atom_tmp"
+	[ -n "$resolved_tag" ] || return 1
+
+	curl -fsSL --connect-timeout 6 --max-time 12 -H "User-Agent: luci-app-wrtmimi" \
+		"https://github.com/${REPO}/releases/expanded_assets/${resolved_tag}" -o "$assets_tmp" 2>/dev/null || {
+		rm -f "$assets_tmp"; return 1;
+	}
+
+	rec="$(ucode -e '
+		let fs = require("fs");
+		let html = fs.readfile(ARGV[0]) || "";
+		let tag = ARGV[1];
+		let repo = ARGV[2];
+		let chunks = split(html, "/releases/download/");
+		let main = null, i18n = null;
+		for (let i = 1; i < length(chunks); i++) {
+			let raw = chunks[i];
+			let q = index(raw, "\"");
+			let seg = (q >= 0) ? substr(raw, 0, q) : raw;
+			let s = index(seg, "/");
+			if (s < 0) continue;
+			let name = substr(seg, s + 1);
+			if (match(name, /^luci-app-wrtmimi-[0-9][^\/]*\.apk$/)) {
+				let m = match(name, /^luci-app-wrtmimi-([0-9][^-]*)\.apk$/);
+				let ver = m ? m[1] : replace(tag, /^[vV]/, "");
+				main = { name: name, url: "https://github.com/" + repo + "/releases/download/" + tag + "/" + name, size: 0, version: ver };
+			} else if (match(name, /^luci-i18n-wrtmimi-zh-cn-[0-9][^\/]*\.apk$/)) {
+				i18n = { name: name, url: "https://github.com/" + repo + "/releases/download/" + tag + "/" + name, size: 0 };
+			}
+		}
+		if (main == null) exit(0);
+		printf("%J", { tag: tag, version: main.version, main: main, i18n: i18n });
+	' "$assets_tmp" "$resolved_tag" "$REPO")"
+	rm -f "$assets_tmp"
+	[ -n "$rec" ] || return 1
+	printf '%s' "$rec"
+}
+
+# Try the GitHub API first, then fall back to the atom feed when the shared
+# egress IP hits the unauthenticated rate limit. Returns "<source>\t<record>".
 find_release() {
 	local tag="$1" res
 	res="$(fetch_release direct "$tag")"
-	[ -n "$res" ] || return 1
-	printf 'direct\t%s\n' "$res"
-	return 0
+	if [ -n "$res" ]; then
+		printf 'direct\t%s\n' "$res"
+		return 0
+	fi
+	res="$(fetch_release_atom "$tag")"
+	if [ -n "$res" ]; then
+		printf 'atom\t%s\n' "$res"
+		return 0
+	fi
+	return 1
 }
 
 rec_get() {
@@ -145,7 +232,7 @@ rec_get() {
 }
 
 do_check() {
-	local tag="$1" installed hit src rec has_update
+	local tag="$1" installed hit src rec main_url version has_update
 	installed="$(installed_version)"
 	set_state "running" "Checking for updates..." "" ""
 
@@ -160,6 +247,8 @@ do_check() {
 	rec="$(printf '%s' "$hit" | cut -f2-)"
 	log_task "update check: release via ${src}"
 
+	main_url="$(rec_get "$rec" main)"
+	version="$(rec_get "$rec" version)"
 	if [ -z "$main_url" ]; then
 		ucode -e 'require("fs").writefile(ARGV[0], sprintf("%J\n", { ok: false, error: "No release package found for this repository yet." }));' "$CHECK_FILE"
 		set_state "error" "Check failed: release has no package" "$tag" ""
@@ -172,8 +261,13 @@ do_check() {
 		let installed = ARGV[1];
 		let has = false;
 		if (installed != "" && d.version != installed) {
-			/* apk sorts versions: exit 0 only when candidate > installed. */
-			has = (system(["apk", "version", "-t", d.version, installed]) == 0);
+			/* apk version -t prints <, = or > to stdout; capture it
+			 * instead of letting system() leak into the shell result. */
+			function q(s) { return replace(s, /[^0-9A-Za-z._+-]/g, ""); }
+			let p = fs.popen(sprintf("apk version -t %s %s 2>/dev/null", q(d.version), q(installed)), "r");
+			let out = p ? trim(p.read("all")) : "";
+			let rc = p ? p.close() : 1;
+			has = (rc == 0 && out == ">");
 		}
 		d.ok = true;
 		d.source = ARGV[2];
@@ -185,7 +279,7 @@ do_check() {
 		print(has ? "1" : "0");
 	' "$rec" "$installed" "$src" "$CHECK_FILE" 2>/dev/null)"
 	if [ "$has_update" = "1" ]; then
-		set_state "done" "Update available" "$(rec_get "$rec" tag)" "$(rec_get "$rec" version)"
+		set_state "done" "Update available" "$(rec_get "$rec" tag)" "$version"
 	else
 		set_state "done" "Already up to date" "" "$installed"
 	fi

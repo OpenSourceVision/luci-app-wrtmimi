@@ -250,10 +250,14 @@ return view.extend({
 
 				if (check.installed) self.setLocalVersion(check.installed);
 
+				/* Display the package version (e.g. 261226.1300) rather than the
+				 * release tag (261226_1257) so it is comparable with Local Version. */
+				var remoteVer = check.version || check.tag || '';
+
 				if (!check.has_update) {
 					self.updateBtn.disabled = true;
 					self.setBadge('latest');
-					self.setRemoteVersion(check.tag || check.version || '');
+					self.setRemoteVersion(remoteVer);
 					self.setStatus('ok', _('You are running the latest version.'));
 					return;
 				}
@@ -261,8 +265,8 @@ return view.extend({
 				self.updateBtn.disabled = false;
 				self.updateBtn.setAttribute('data-tag', check.tag || '');
 				self.setBadge('update');
-				self.setRemoteVersion(check.tag || check.version || '');
-				self.setStatus('info', _('New version %s is available.').format(check.tag || check.version));
+				self.setRemoteVersion(remoteVer);
+				self.setStatus('info', _('New version %s is available.').format(remoteVer));
 			}).catch(function(err) {
 				self.resetCheck(_('Check failed: %s').format(localizeError(err.message || String(err))));
 			});
