@@ -8,11 +8,6 @@ on:
         required: false
         type: string
         default: ""
-      release_tag:
-        description: "Release 标签（默认留空，与 APK 版本号一致，格式 YYMMDD.HHMM）"
-        required: false
-        type: string
-        default: ""
       create_release:
         description: "构建完成后发布 GitHub Release"
         required: false
@@ -245,13 +240,7 @@ jobs:
             exit 1
           fi
 
-          REQ_TAG="${{ inputs.release_tag }}"
-          if [ -n "$REQ_TAG" ]; then
-            TAG="$REQ_TAG"
-          else
-            TAG="$PKG_VER"
-          fi
-
+          TAG="$PKG_VER"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
           MAIN_APK="$(
